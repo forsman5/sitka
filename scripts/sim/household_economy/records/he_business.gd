@@ -152,6 +152,12 @@ var need_inputs: Dictionary[Commodity.Type, int] = {}
 ## recipe.inputs. See he_simulation.gd's _run_livestock_purchasing.
 var processes_livestock: bool = false
 
+## Entry wage (see HEWages.offered_wage / start_entry_wage): a business that
+## hires into an empty crew offers the settlement's going rate and pays at least
+## `entry_wage` until `entry_wage_until_day`, when its own pay record exists.
+var entry_wage: float = 0.0
+var entry_wage_until_day: int = -1
+
 ## Industrial tools (see docs/tools-industrial-demand-plan.md). A business that
 ## uses tools wants `tools_per_worker` of them on hand per employed worker and
 ## wears out `tool_wear_per_worker_day` of them per worker-day. Tools sit in its
@@ -586,6 +592,18 @@ func ledger_good_average(group: String, commodity: Commodity.Type, days: int) ->
 		var goods: Dictionary = (_ledger_history[i] as Dictionary).get("goods", {})
 		total += float((goods.get(group, {}) as Dictionary).get(commodity, 0.0))
 	return total / n
+
+## What this business paid per worker over its last `days` ledger rows, counting
+## only days it had a crew: total wages over total worker-days. -1.0 when it had
+## no crew in that stretch.
+func ledger_pay_per_worker(days: int) -> float:
+	var wages := 0.0
+	var worker_days := 0.0
+	for i in range(maxi(0, _ledger_history.size() - days), _ledger_history.size()):
+		var row: Dictionary = _ledger_history[i]
+		worker_days += float(row.get("employed", 0.0))
+		wages += float(row.get("wages", 0.0))
+	return wages / worker_days if worker_days > 0.0001 else -1.0
 
 ## Average of one ledger column over the last `days` rows (0.0 with no rows).
 func ledger_average(key: String, days: int) -> float:
