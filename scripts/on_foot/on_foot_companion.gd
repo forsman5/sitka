@@ -52,6 +52,21 @@ const FLOCK_CLUSTER_RADIUS := 15.0
 ## left (come bye) or right (away), where it lies down.
 const SIDE_RUN_DISTANCE := 15.0
 
+## The handler's whistle for each call, played when the key is pressed
+## (assets/audio/whistle/CREDITS.md). Non-positional: the handler whistles.
+const WHISTLES := {
+	"come_bye": preload("res://assets/audio/whistle/whistle_come_bye.ogg"),
+	"away": preload("res://assets/audio/whistle/whistle_away.ogg"),
+	"lie_down": preload("res://assets/audio/whistle/whistle_lie_down.ogg"),
+	"thatll_do": preload("res://assets/audio/whistle/whistle_thatll_do.ogg"),
+}
+## Played faster than recorded (which also raises the pitch) and quietly.
+const WHISTLE_SPEED := 1.3
+const WHISTLE_VOLUME_DB := -12.0
+
+## Whether the calls play their whistles (toggled from the chooser scene).
+static var whistle_sounds_enabled: bool = true
+
 var mode: int = Mode.STAND
 var _data: Dictionary
 var _model: Node3D
@@ -64,6 +79,7 @@ var _flock_centre := Vector3.ZERO
 var _flock_radius: float = 0.0
 var _has_flock: bool = false
 var _side_target := Vector3.ZERO
+var _whistle_player: AudioStreamPlayer
 
 func setup(as_human: bool, companion_mode: int) -> void:
 	_data = HUMAN if as_human else DOG
@@ -101,6 +117,12 @@ func _ready() -> void:
 			hold.loop_mode = Animation.LOOP_LINEAR
 	_play("idle")
 
+	if is_dog():
+		_whistle_player = AudioStreamPlayer.new()
+		_whistle_player.volume_db = WHISTLE_VOLUME_DB
+		_whistle_player.pitch_scale = WHISTLE_SPEED
+		add_child(_whistle_player)
+
 func is_dog() -> bool:
 	return _data == DOG
 
@@ -115,13 +137,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.physical_keycode:
 		KEY_Z:
+			_whistle("come_bye")
 			command_flank(true)
 		KEY_C:
+			_whistle("away")
 			command_flank(false)
 		KEY_X:
+			_whistle("lie_down")
 			command_lie_down()
 		KEY_H:
+			_whistle("thatll_do")
 			command_heel()
+
+## A new call cuts off the one still sounding, as a handler would.
+func _whistle(cmd: String) -> void:
+	if _whistle_player == null or not whistle_sounds_enabled:
+		return
+	_whistle_player.stream = WHISTLES[cmd]
+	_whistle_player.play()
 
 ## "Come bye" (clockwise = true) or "away to me". Works the loose sheep nearest
 ## the handler; with none in range, runs out to the handler's side instead.
