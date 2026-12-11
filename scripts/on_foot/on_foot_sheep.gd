@@ -95,12 +95,14 @@ var _ali_mates: Array = []
 # One snapshot of every free sheep per physics frame, shared by all of them, so
 # neighbour queries don't each re-walk the group (and re-read positions).
 static var _snap_frame: int = -1
+## Dedicated physics layer so sword/arrow queries and the pen detector see sheep only.
+const COLLISION_LAYER := 4
 static var _snap: Array = []
 
 func _ready() -> void:
 	add_to_group("on_foot_sheep")
-	collision_layer = 4 # Dedicated layer so sword and arrow queries can target sheep only.
-	collision_mask = 1 | 2 | 4 # World objects, island terrain, and other sheep.
+	collision_layer = COLLISION_LAYER
+	collision_mask = 1 | 2 | COLLISION_LAYER # World objects, island terrain, and other sheep.
 	_terrain = get_tree().get_first_node_in_group("heightmap_terrain")
 	_gravity = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 
