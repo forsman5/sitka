@@ -150,6 +150,7 @@ var spawn_point: Vector3 = Vector3.ZERO
 func _ready() -> void:
 	_character = CHARACTERS[selected_character]
 	add_to_group("on_foot_player")
+	add_to_group(OnFootSheep.THREAT_GROUP)
 	# The island terrain lives on layer 2 (the RTS uses it for click picking).
 	collision_mask = 1 | 2
 	# Stay glued to rolling terrain instead of going briefly airborne on slopes.

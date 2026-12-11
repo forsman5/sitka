@@ -1,7 +1,7 @@
 class_name OnFootSheep extends CharacterBody3D
 ## Flock sheep for the On Foot plane. Grazes in place, drifts back toward the
-## flock, and bolts away from the player once they come within the player's
-## scare radius (larger for the dog). Standalone: no navmesh or terrain needed.
+## flock, and bolts away from any threat (the player, a working dog companion)
+## once inside that threat's scare radius. Standalone: no navmesh or terrain needed.
 
 const MODEL_SCENE := preload("res://assets/models/animals/Sheep.fbx")
 
@@ -11,6 +11,8 @@ const MODEL_SCENE := preload("res://assets/models/animals/Sheep.fbx")
 const ADULT_AGE := 2
 const LAMB_SCALE := 0.6
 const DEATH_FALL_TIME := 0.35
+## Nodes sheep flee from. Members expose scare_radius() (metres).
+const THREAT_GROUP := "sheep_threats"
 
 signal noise_emitted(world_position: Vector3)
 
@@ -95,12 +97,15 @@ var _ali_mates: Array = []
 # One snapshot of every free sheep per physics frame, shared by all of them, so
 # neighbour queries don't each re-walk the group (and re-read positions).
 static var _snap_frame: int = -1
+## Dedicated physics layer so sword/arrow queries and the pen detector see sheep only.
+const COLLISION_LAYER := 4
 static var _snap: Array = []
+static var _threats: Array = []
 
 func _ready() -> void:
 	add_to_group("on_foot_sheep")
-	collision_layer = 4 # Dedicated layer so sword and arrow queries can target sheep only.
-	collision_mask = 1 | 2 | 4 # World objects, island terrain, and other sheep.
+	collision_layer = COLLISION_LAYER
+	collision_mask = 1 | 2 | COLLISION_LAYER # World objects, island terrain, and other sheep.
 	_terrain = get_tree().get_first_node_in_group("heightmap_terrain")
 	_gravity = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 
@@ -291,22 +296,28 @@ func _react_step(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	move_and_slide()
 
-## Direction away from the player (blended away from the arena edge), or zero if
-## the player is far enough away that this sheep is calm.
+## Direction away from every threat inside its scare radius (blended with the
+## flock terms), or zero if no threat is close enough to bother this sheep.
+## A sheep squeezed between handler and dog feels both pushes.
 func _flee_direction() -> Vector3:
-	if _player == null:
-		return Vector3.ZERO
-	var scare := 8.0
-	if _player.has_method("scare_radius"):
-		scare = _player.call("scare_radius")
-	var away := global_position - _player.global_position
-	away.y = 0.0
-	var dist := away.length()
-	# Hysteresis: once running, keep going a little past the trigger distance.
-	var trigger := scare * (1.2 if _fleeing else 1.0)
-	if dist > trigger and _startled_left <= 0.0:
-		return Vector3.ZERO
-	away = away.normalized() if dist > 0.01 else Vector3.FORWARD
+	var away := Vector3.ZERO
+	for t in _threats:
+		if not is_instance_valid(t):
+			continue
+		var off := _flat_offset_from(t)
+		var dist := off.length()
+		# Hysteresis: once running, keep going a little past the trigger distance.
+		if dist <= _scare_of(t) * (1.2 if _fleeing else 1.0):
+			away += off / dist if dist > 0.01 else Vector3.FORWARD
+	if away == Vector3.ZERO:
+		if _startled_left <= 0.0:
+			return Vector3.ZERO
+		# Bark-startled: keep bolting away from whatever is pressing hardest.
+		var nearest := _pressing_threat()
+		if nearest == null:
+			return Vector3.ZERO
+		away = _flat_offset_from(nearest)
+	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
 	# Flee while still flocking: attraction and alignment keep the mob together
 	# and polarized instead of fanning out radially from the dog.
 	var steer := away * w_dog + _edge_push() + _separation() * w_rep
@@ -315,21 +326,41 @@ func _flee_direction() -> Vector3:
 	steer.y = 0.0
 	return steer.normalized() if steer.length() > 0.001 else away
 
-## Flee speed multiplier: 1.0 within the inner zone, easing linearly to
-## flee_edge_speed_mult at the scare radius. A bark-startled sheep bolts at full
-## speed regardless of distance.
+## Flee speed multiplier: 1.0 within the inner zone of the most pressing threat,
+## easing linearly to flee_edge_speed_mult at its scare radius. A bark-startled
+## sheep bolts at full speed regardless of distance.
 func _flee_speed_factor() -> float:
-	if _startled_left > 0.0 or _player == null:
+	if _startled_left > 0.0:
 		return 1.0
-	var scare := 8.0
-	if _player.has_method("scare_radius"):
-		scare = _player.call("scare_radius")
-	var off := global_position - _player.global_position
-	off.y = 0.0
+	var threat := _pressing_threat()
+	if threat == null:
+		return 1.0
+	var scare := _scare_of(threat)
 	var inner := maxf(scare - flee_full_speed_inset, 0.0)
 	var span := maxf(scare - inner, 0.001)
-	var t := clampf((off.length() - inner) / span, 0.0, 1.0)
+	var t := clampf((_flat_offset_from(threat).length() - inner) / span, 0.0, 1.0)
 	return lerpf(1.0, flee_edge_speed_mult, t)
+
+## The threat deepest inside its own scare radius (smallest distance / radius).
+func _pressing_threat() -> Node3D:
+	var best: Node3D = null
+	var best_ratio := INF
+	for t in _threats:
+		if not is_instance_valid(t):
+			continue
+		var ratio := _flat_offset_from(t).length() / _scare_of(t)
+		if ratio < best_ratio:
+			best_ratio = ratio
+			best = t
+	return best
+
+func _scare_of(threat: Node) -> float:
+	return maxf(float(threat.call("scare_radius")), 0.01) if threat.has_method("scare_radius") else 8.0
+
+func _flat_offset_from(threat: Node3D) -> Vector3:
+	var off := global_position - threat.global_position
+	off.y = 0.0
+	return off
 
 ## Gentle wander that keeps drifting back toward nearby mates (not the global
 ## centroid, which sits in empty space when the flock is split into clumps).
@@ -374,6 +405,9 @@ func _refresh_snapshot() -> void:
 	_snap.clear()
 	for m in get_tree().get_nodes_in_group("on_foot_sheep"):
 		_snap.append(m)
+	_threats.clear()
+	for t in get_tree().get_nodes_in_group(THREAT_GROUP):
+		_threats.append(t)
 
 ## Re-roll which of the k nearest mates this sheep attends to, plus the noise
 ## vector, about once per resample_interval.
