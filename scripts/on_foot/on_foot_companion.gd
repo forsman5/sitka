@@ -5,10 +5,13 @@ class_name OnFootCompanion extends CharacterBody3D
 ##   Z  come bye     - circle the flock clockwise (leave off the handler's left)
 ##   C  away to me   - circle the flock counter-clockwise (off the right)
 ##   X  lie down     - stop where you are and hold the sheep
+##   R  walk up      - circling: work closer. Otherwise walk straight at the
+##                     flock and keep coming until told to lie down
+##   F  get out      - circling: work wider. Otherwise back off and lie down
 ##   H  that'll do   - come back to heel
 ## At HEEL it trots after the player and keeps to their left rear.
 
-enum Mode { STAND, HEEL, FLANK, LIE_DOWN, SIDE_RUN }
+enum Mode { STAND, HEEL, FLANK, LIE_DOWN, SIDE_RUN, WALK_UP, BACK_OFF }
 
 const HUMAN := {
 	"model": preload("res://assets/models/people/Casual_Male.fbx"),
@@ -37,12 +40,23 @@ const TELEPORT_DISTANCE := 80.0
 ## played dog's 15 m so a dog at heel only nudges sheep near the handler.
 const DOG_SCARE_RADIUS := 10.0
 
-## Flanking. The dog orbits the flock's centre at the flock's radius plus
-## FLANK_CLEARANCE (never tighter than FLANK_MIN_RADIUS), so it works the sheep
-## from outside instead of cutting through them.
+## Flanking. The dog orbits the flock's centre at the flock's radius plus its
+## working distance (never tighter than FLANK_MIN_RADIUS), so it works the sheep
+## from outside instead of cutting through them. Walk up / get out step the
+## working distance between MIN and MAX; wide enough and the dog circles
+## without moving the sheep (its scare radius is 10 m).
 const FLANK_SPEED := 9.0
 const FLANK_CLEARANCE := 6.0
-const FLANK_MIN_RADIUS := 8.0
+const CLEARANCE_MIN := 2.0
+const CLEARANCE_MAX := 14.0
+const CLEARANCE_STEP := 2.0
+const FLANK_MIN_RADIUS := 4.0
+## Walk up: a steady walk, slower than a fleeing sheep, that stops this far
+## outside the flock's edge rather than ploughing in.
+const WALK_UP_SPEED := 2.5
+const WALK_UP_STANDOFF := 2.0
+## Get out from a standstill: back off this far, then lie down.
+const BACK_OFF_DISTANCE := 4.0
 ## A flank picks the loose sheep nearest the handler within this range...
 const FLANK_SEARCH_RADIUS := 40.0
 ## ...and works every loose sheep within this distance of the flock's centre.
@@ -63,6 +77,8 @@ var _flock_centre := Vector3.ZERO
 var _flock_radius: float = 0.0
 var _has_flock: bool = false
 var _side_target := Vector3.ZERO
+## Gap kept between the flock's edge and the dog while flanking.
+var working_clearance: float = FLANK_CLEARANCE
 
 func setup(as_human: bool, companion_mode: int) -> void:
 	_data = HUMAN if as_human else DOG
@@ -114,6 +130,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			command_flank(false)
 		KEY_X:
 			command_lie_down()
+		KEY_R:
+			command_walk_up()
+		KEY_F:
+			command_get_out()
 		KEY_H:
 			command_heel()
 
@@ -143,6 +163,53 @@ func command_lie_down() -> void:
 func command_heel() -> void:
 	mode = Mode.HEEL
 
+## Circling: work closer. Otherwise walk straight at the nearest flock until
+## told to lie down. That steady push is what fetches (or drives) the sheep.
+func command_walk_up() -> void:
+	if mode == Mode.FLANK:
+		working_clearance = maxf(working_clearance - CLEARANCE_STEP, CLEARANCE_MIN)
+		return
+	var anchor := _nearest_loose_sheep(global_position, FLANK_SEARCH_RADIUS)
+	if anchor == null:
+		return
+	_flock_centre = anchor.global_position
+	if _update_flock():
+		mode = Mode.WALK_UP
+
+## Circling: work wider (give the sheep space). Lying down or walking up: back
+## off a few metres away from the flock, then lie down.
+func command_get_out() -> void:
+	match mode:
+		Mode.FLANK:
+			working_clearance = minf(working_clearance + CLEARANCE_STEP, CLEARANCE_MAX)
+		Mode.LIE_DOWN, Mode.WALK_UP:
+			var anchor := _nearest_loose_sheep(global_position, FLANK_SEARCH_RADIUS)
+			if anchor == null:
+				return
+			var away := global_position - anchor.global_position
+			away.y = 0.0
+			away = away.normalized() if away.length() > 0.01 else -global_basis.z
+			_side_target = global_position + away * BACK_OFF_DISTANCE
+			mode = Mode.BACK_OFF
+
+## One line for the HUD, e.g. "come bye · working 6 m".
+func status_text() -> String:
+	var dist := "working %d m" % roundi(working_clearance)
+	match mode:
+		Mode.HEEL:
+			return "at heel · " + dist
+		Mode.FLANK:
+			return ("come bye" if _flank_sign > 0.0 else "away to me") + " · " + dist
+		Mode.LIE_DOWN:
+			return "lying down · " + dist
+		Mode.SIDE_RUN:
+			return "running out · " + dist
+		Mode.WALK_UP:
+			return "walking up · " + dist
+		Mode.BACK_OFF:
+			return "getting out · " + dist
+	return ""
+
 func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	match mode:
@@ -150,8 +217,10 @@ func _physics_process(delta: float) -> void:
 			_heel(delta)
 		Mode.FLANK:
 			_flank(delta)
-		Mode.SIDE_RUN:
+		Mode.SIDE_RUN, Mode.BACK_OFF:
 			_side_run(delta)
+		Mode.WALK_UP:
+			_walk_up(delta)
 		Mode.LIE_DOWN:
 			_lie_down(delta)
 		_:
@@ -197,13 +266,14 @@ func _flank(delta: float) -> void:
 	radial = radial / dist if dist > 0.01 else Vector3.BACK
 	# UP x radial is counter-clockwise seen from above; flip for clockwise.
 	var tangent := Vector3.UP.cross(radial) * -_flank_sign
-	var working := maxf(_flock_radius + FLANK_CLEARANCE, FLANK_MIN_RADIUS)
+	var working := maxf(_flock_radius + working_clearance, FLANK_MIN_RADIUS)
 	# Too close: mostly push out. Too far: spiral in (a pear-shaped outrun).
 	var correction := clampf((working - dist) * 0.5, -1.5, 1.5)
 	var dir := (tangent + radial * correction).normalized()
 	var horiz := _steer(dir * FLANK_SPEED, delta)
 	_face_and_animate(horiz, delta, rotation.y)
 
+## Run (side run) or trot (back off) to _side_target, then lie down.
 func _side_run(delta: float) -> void:
 	var to_target := _side_target - global_position
 	to_target.y = 0.0
@@ -211,9 +281,25 @@ func _side_run(delta: float) -> void:
 		mode = Mode.LIE_DOWN
 		_lie_down(delta)
 		return
-	var speed := clampf(to_target.length() * 3.0, 2.0, FLANK_SPEED)
+	var top := FLANK_SPEED if mode == Mode.SIDE_RUN else WALK_UP_SPEED * 1.5
+	var speed := clampf(to_target.length() * 3.0, 2.0, top)
 	var horiz := _steer(to_target.normalized() * speed, delta)
 	_face_and_animate(horiz, delta, rotation.y)
+
+## Walk steadily at the flock's centre, stopping just outside its edge, and keep
+## following it as the sheep give ground. Runs until another command.
+func _walk_up(delta: float) -> void:
+	if not _update_flock():
+		mode = Mode.LIE_DOWN
+		_lie_down(delta)
+		return
+	var to_centre := _flock_centre - global_position
+	to_centre.y = 0.0
+	var gap := to_centre.length() - (_flock_radius + WALK_UP_STANDOFF)
+	var speed := clampf(gap * 2.0, 0.0, WALK_UP_SPEED)
+	var dir := to_centre.normalized() if to_centre.length() > 0.01 else Vector3.ZERO
+	var horiz := _steer(dir * speed, delta)
+	_face_and_animate(horiz, delta, atan2(-dir.x, -dir.z), "crouch")
 
 ## Hold position, eyeing the nearest loose sheep. Still pressures the flock
 ## (scare radius), which is what holds the sheep in place.

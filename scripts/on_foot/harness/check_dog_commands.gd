@@ -6,9 +6,12 @@ extends SceneTree
 ##   1. "come bye" sends the dog clockwise around to the balance point
 ##      (far side of the flock) without driving the sheep off;
 ##   2. "lie down" there holds the dog; its pressure nudges the flock toward
-##      the handler and then holds it (pushing on needs a future "walk up");
-##   3. "that'll do" brings it back to heel;
-##   4. "away" with no sheep in range runs the dog out to the handler's right.
+##      the handler and then holds it;
+##   3. "walk up" from there fetches the flock to the handler;
+##   4. "get out" from lying down backs the dog off; "get out" x4 while
+##      flanking circles wide enough to leave the sheep alone;
+##   5. "that'll do" brings it back to heel;
+##   6. "away" with no sheep in range runs the dog out to the handler's right.
 ## Run with:
 ##   godot --headless --path . --script res://scripts/on_foot/harness/check_dog_commands.gd
 
@@ -23,6 +26,10 @@ const FLOCK_START := Vector3(0, 0, -25)
 const BALANCE_DEG := 160.0
 const OUTRUN_LIMIT := 15.0
 const HOLD_SECONDS := 15.0
+const FETCH_LIMIT := 30.0
+## Walk up stops once the flock centre is this close to the handler.
+const FETCH_TO := 12.0
+const WIDE_SECONDS := 10.0
 const HEEL_SECONDS := 10.0
 const SIDE_SECONDS := 12.0
 
@@ -30,7 +37,7 @@ class StubHandler extends Node3D:
 	func scare_radius() -> float:
 		return 8.0
 
-enum Phase { SETTLE, OUTRUN, HOLD, HEEL, SIDE, DONE }
+enum Phase { SETTLE, OUTRUN, HOLD, FETCH, BACK_OFF, WIDE, HEEL, SIDE, DONE }
 
 var _handler: StubHandler
 var _dog: CharacterBody3D
@@ -43,6 +50,9 @@ var _last_angle := 0.0
 var _outrun_time := 0.0
 var _hold_start_dist := 0.0
 var _min_dog_to_sheep := INF
+var _fetch_start_dist := 0.0
+var _back_off_start := 0.0
+var _wide_min := INF
 
 func _initialize() -> void:
 	seed(SEED)
@@ -98,6 +108,46 @@ func _physics_process(delta: float) -> bool:
 		Phase.HOLD:
 			if _phase_t >= HOLD_SECONDS:
 				_report_hold(centre)
+				_fetch_start_dist = _flat(centre).length()
+				_dog.command_walk_up()
+				_assert(_dog.mode == CompanionScript.Mode.WALK_UP, "walk up from lying down should walk in")
+				_next(Phase.FETCH)
+		Phase.FETCH:
+			var d := _flat(centre).length()
+			if d <= FETCH_TO or _phase_t > FETCH_LIMIT:
+				_dog.command_lie_down()
+				var straggle := _straggle(centre)
+				print("fetch: flock %.1f m -> %.1f m from handler in %.1f s, max straggle %.1f m" \
+					% [_fetch_start_dist, d, _phase_t, straggle])
+				_assert(_fetch_start_dist - d > 8.0, "walk up should fetch the flock to the handler")
+				_assert(straggle < 12.0, "flock should stay together while fetched")
+				_back_off_start = _flat(_dog.global_position - centre).length()
+				_dog.command_get_out()
+				_assert(_dog.mode == CompanionScript.Mode.BACK_OFF, "get out while lying down should back off")
+				_next(Phase.BACK_OFF)
+		Phase.BACK_OFF:
+			if _phase_t >= 4.0:
+				var gap := _flat(_dog.global_position - centre).length()
+				print("back off: dog %.1f m -> %.1f m from flock centre, mode=%d" % [_back_off_start, gap, _dog.mode])
+				_assert(gap - _back_off_start > 2.5, "get out should back the dog off the flock")
+				_assert(_dog.mode == CompanionScript.Mode.LIE_DOWN, "dog should lie down after backing off")
+				_dog.command_flank(false)
+				for i in 4:
+					_dog.command_get_out()
+				_assert(is_equal_approx(_dog.working_clearance, CompanionScript.CLEARANCE_MAX), \
+					"get out x4 should widen to the max working distance")
+				_dog.command_walk_up()
+				_assert(_dog.mode == CompanionScript.Mode.FLANK, "walk up while circling should keep circling")
+				_dog.command_get_out()
+				_next(Phase.WIDE)
+		Phase.WIDE:
+			# Let it swing out to the wide orbit before measuring.
+			if _phase_t > 3.0:
+				_wide_min = minf(_wide_min, _dog_to_nearest_sheep())
+			if _phase_t >= WIDE_SECONDS:
+				print("wide flank: closest to a sheep %.1f m (scare radius %.0f m)" \
+					% [_wide_min, CompanionScript.DOG_SCARE_RADIUS])
+				_assert(_wide_min > CompanionScript.DOG_SCARE_RADIUS - 1.0, "a max-width flank should give the sheep space")
 				_dog.command_heel()
 				_next(Phase.HEEL)
 		Phase.HEEL:
@@ -127,9 +177,7 @@ func _physics_process(delta: float) -> bool:
 
 func _report_hold(centre: Vector3) -> void:
 	var end_dist := _flat(centre).length()
-	var straggle := 0.0
-	for s in _sheep:
-		straggle = maxf(straggle, _flat(s.global_position - centre).length())
+	var straggle := _straggle(centre)
 	var swept_deg := rad_to_deg(_swept)
 	print("outrun: %.1f s, swept %.0f deg (negative = clockwise from above), closest to a sheep %.1f m" \
 		% [_outrun_time, swept_deg, _min_dog_to_sheep])
@@ -146,6 +194,12 @@ func _handler_dog_angle(centre: Vector3) -> float:
 	var h := _flat(_handler.global_position - centre)
 	var d := _flat(_dog.global_position - centre)
 	return atan2(h.cross(d).y, h.dot(d))
+
+func _straggle(centre: Vector3) -> float:
+	var worst := 0.0
+	for s in _sheep:
+		worst = maxf(worst, _flat(s.global_position - centre).length())
+	return worst
 
 func _dog_to_nearest_sheep() -> float:
 	var best := INF
