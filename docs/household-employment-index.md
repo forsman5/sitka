@@ -31,7 +31,7 @@ Rules for new code:
 - `_business_employed_worker_count`, `_business_employed_household_count`: production, purchasing, capacity decisions, reports.
 - `_pay_wages`: distributes wages over the business's actual employees, in the same order as the old scan, so floating-point accumulation is unchanged.
 - `_fail_business`: releases employees from the index (copied first, since releasing mutates it).
-- `_reconcile_employment`: the layoff pass uses one snapshot (a layoff changes only its own business, and each business is visited once); hiring takes one snapshot per settlement after `_ensure_administrator` / `_ensure_warehouse_staff` and tracks working counts locally while assigning. Layoffs and hires still iterate sorted IDs, so deterministic order is preserved.
+- `_reconcile_employment`: the layoff pass uses one snapshot (a layoff changes only its own business, and each business is visited once); hiring (`_hire_for_settlement`) takes one snapshot per settlement after `_ensure_administrator` / `_ensure_warehouse_staff` and tracks members and working counts locally while assigning, including households that switch employers. Layoffs iterate sorted IDs; hires go to the best-paying opening with ID tie-breaks (see `docs/household-wage-model-plan.md`), so the order stays deterministic.
 - `get_government_summary`: administrator IDs.
 
 `_ensure_administrator` and `_ensure_warehouse_staff` read counts through the index and may steal households from other employers, which dirties it; the hiring snapshot is taken after them.

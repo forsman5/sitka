@@ -679,6 +679,13 @@ const CAPACITY_EVAL_INTERVAL_DAYS := 7
 ## per roughly farm-harvest interval avoids reacting to the same gap weekly.
 const TRADER_CAPACITY_EVAL_INTERVAL_DAYS := 21
 const CAPACITY_STEP_MAX_WORKERS := 4
+## Wage-aware hiring (see _reconcile_employment): an employed household leaves
+## for an opening only when it pays at least this much more than its current
+## job (so pay noise between similar employers does not move anyone), and only
+## after JOB_SWITCH_MIN_TENURE_DAYS in that job (so a household does not follow
+## every swing of a lumpy earner's wage).
+const JOB_SWITCH_PREMIUM := 0.25
+const JOB_SWITCH_MIN_TENURE_DAYS := 90
 ## The cash-runway guard only forces a shrink on a crew bigger than this.
 const CASH_RUNWAY_GUARD_MIN_CAPACITY := 4
 const WAGE_PROFIT_MARGIN := 0.1
@@ -4384,14 +4391,11 @@ func _business_cash_runway_days(b: HEBusiness) -> float:
 ## Weekly self-tuning step 2: lay off whole households (highest household ID
 ## first, an arbitrary but deterministic tie-break) from any business now
 ## over its (possibly just-reduced) capacity, then let every under-capacity
-## business hire from the resulting pool of unemployed households: the one
-## living nearest the business first when `position_lookup` is set (household
-## ID breaks ties and a home with no known position ranks last), otherwise
-## lowest household ID first. Businesses are processed in a fixed ID order for
-## hiring, so a lower-ID business gets first pick of the pool when two are
-## expanding into the same freed labor at once -- a deterministic but real
-## bias, same spirit as the pooled model's documented edge-order bias in
-## _run_trade.
+## business hire (_hire_for_settlement): openings compete on the wage they
+## offer, from the unemployed pool first and then, for a clearly better wage,
+## from other employers. Each hire takes the household living nearest the
+## business when `position_lookup` is set (household ID breaks ties and a home
+## with no known position ranks last), otherwise the lowest household ID.
 func _reconcile_employment(record: Dictionary = {}) -> void:
 	var business_ids := businesses.keys()
 	business_ids.sort()
@@ -4437,46 +4441,157 @@ func _reconcile_employment(record: Dictionary = {}) -> void:
 	for settlement_id in get_settlement_ids():
 		_ensure_administrator(settlement_id)
 		_ensure_warehouse_staff(settlement_id)
-		var available: Array[int] = []
-		for household_id in (settlements[settlement_id] as HESettlement).household_ids:
-			if (households[household_id] as HEHousehold).employer_business_id == -1:
-				available.append(household_id)
-		available.sort()
-		var local_business_ids := (settlements[settlement_id] as HESettlement).business_ids.duplicate()
-		local_business_ids.sort()
-		# Hires only move unemployed households into the business being
-		# filled, so one snapshot gives every business its starting count
-		# without a rebuild after each hire.
-		var hiring_snapshot := _employment_index()
-		var dwelling_positions: Dictionary = {} # dwelling_id -> position, looked up once
-		for business_id in local_business_ids:
-			var b: HEBusiness = businesses[business_id]
-			if b.kind == HEBusiness.Kind.GOVERNMENT or b.kind == HEBusiness.Kind.WATER:
-				continue # TODO(builders): hire builder_slots households here once modeled
-			var employed_workers := _workers_in(hiring_snapshot.get(business_id, []))
-			# A Butcher's capacity is its work (_livestock_crew_target), set above.
-			var business_position := _lookup_position("business", business_id)
-			# Grown children of the business's own employees fill an opening
-			# first; only what is left is hired from the unemployed pool.
-			if employed_workers < b.capacity:
-				var member_ids: Array[int] = []
-				member_ids.assign(hiring_snapshot.get(business_id, []))
-				member_ids.sort()
-				for member_id in member_ids:
-					if employed_workers >= b.capacity:
-						break
-					var joined := (households[member_id] as HEHousehold).promote_adults(b.capacity - employed_workers)
-					if joined > 0:
-						employed_workers += joined
-						_log_event("succession", {"household_id": member_id, "count": joined, "cause": "hired"})
-			while employed_workers < b.capacity and not available.is_empty():
-				var household_id: int = available.pop_at(_nearest_available_index(available, business_position, dwelling_positions))
-				var h: HEHousehold = households[household_id]
-				if h.worker_capacity() <= 0:
-					continue
-				h.employer_business_id = business_id
-				employed_workers += h.worker_capacity()
-				_log_event("job", {"household_id": household_id, "business_id": business_id, "settlement_id": settlement_id, "workers": h.worker_capacity()})
+		_hire_for_settlement(settlement_id)
+
+## The hiring half of _reconcile_employment for one settlement. Every business
+## the capacity loop left short of its crew has an opening, and an opening
+## offers a wage (HEWages.offered_wage: what the business pays, or the going
+## rate for one hiring into an empty crew). In turn:
+##   1. Grown children of a business's own employees fill its openings first.
+##   2. The unemployed pool fills the remaining openings one household at a
+##      time, the best-paying opening first (the least-filled one, then the
+##      lowest ID, on a tie), each taking the nearest unemployed household.
+##   3. Once the pool is empty, an opening that offers JOB_SWITCH_PREMIUM more
+##      than a private employer elsewhere has paid (HEWages.pay_record, a
+##      record over a whole growing cycle, so harvest swings do not move
+##      anyone) draws a household
+##      from the lowest payer
+##      among them (nearest first). No business gains or loses more than
+##      CAPACITY_STEP_MAX_WORKERS workers this way per pass, the same bound as
+##      any capacity change. A household moves only after JOB_SWITCH_MIN_TENURE_DAYS in its
+##      job, and an employer is never left without its lowest-ID household (the
+##      layoff rule's anchor). Government, warehouse and water crews are paid by
+##      rule rather than a market and are never drawn from.
+## Ties and orderings are all by ID, so the pass stays deterministic.
+func _hire_for_settlement(settlement_id: int) -> void:
+	var available: Array[int] = []
+	for household_id in (settlements[settlement_id] as HESettlement).household_ids:
+		if (households[household_id] as HEHousehold).employer_business_id == -1:
+			available.append(household_id)
+	available.sort()
+	var local_business_ids := (settlements[settlement_id] as HESettlement).business_ids.duplicate()
+	local_business_ids.sort()
+	# Hires only move households between this settlement's businesses, so one
+	# snapshot gives every business its starting members; the pass keeps the
+	# members and worker counts current itself.
+	var snapshot := _employment_index()
+	var members: Dictionary = {} # business id -> Array[int] of household ids, ascending
+	var employed: Dictionary = {} # business id -> employed workers
+	for business_id in local_business_ids:
+		var ids: Array[int] = []
+		ids.assign(snapshot.get(business_id, []))
+		ids.sort()
+		members[business_id] = ids
+		employed[business_id] = _workers_in(ids)
+	var going_rate := wages.going_rate(settlement_id)
+	var dwelling_positions: Dictionary = {} # dwelling_id -> position, looked up once
+	var hiring: Array[int] = [] # businesses that may fill openings in this pass
+	for business_id in local_business_ids:
+		var b: HEBusiness = businesses[business_id]
+		if b.kind == HEBusiness.Kind.GOVERNMENT or b.kind == HEBusiness.Kind.WATER:
+			continue # TODO(builders): hire builder_slots households here once modeled
+		# A Butcher's capacity is its work (_livestock_crew_target), set above.
+		hiring.append(business_id)
+		# 1. Grown children of the business's own employees fill an opening first.
+		for member_id in members[business_id]:
+			if employed[business_id] >= b.capacity:
+				break
+			var joined := (households[member_id] as HEHousehold).promote_adults(b.capacity - employed[business_id])
+			if joined > 0:
+				employed[business_id] += joined
+				_log_event("succession", {"household_id": member_id, "count": joined, "cause": "hired"})
+	# 2. The unemployed pool, best-paying opening first.
+	while not available.is_empty():
+		var business_id := _best_opening(hiring, employed, going_rate, {})
+		if business_id == -1:
+			break
+		var b: HEBusiness = businesses[business_id]
+		var household_id: int = available.pop_at(_nearest_available_index(available, _lookup_position("business", business_id), dwelling_positions))
+		var h: HEHousehold = households[household_id]
+		if h.worker_capacity() <= 0:
+			continue
+		_take_job(h, b, int(employed[business_id]), going_rate)
+		(members[business_id] as Array).append(household_id)
+		(members[business_id] as Array).sort()
+		employed[business_id] += h.worker_capacity()
+		_log_event("job", {"household_id": household_id, "business_id": business_id, "settlement_id": settlement_id, "workers": h.worker_capacity()})
+	# 3. Employed households leave for clearly better-paid openings.
+	var drawn: Dictionary = {} # business id -> workers drawn from other employers this pass
+	var lost: Dictionary = {} # business id -> workers lost to other employers this pass
+	var closed: Dictionary = {} # openings with no household willing to move
+	while true:
+		var business_id := _best_opening(hiring, employed, going_rate, closed)
+		if business_id == -1:
+			break
+		var b: HEBusiness = businesses[business_id]
+		var offer := wages.offered_wage(b, int(employed[business_id]), going_rate)
+		var from_id := -1
+		var from_wage := INF
+		var candidates: Array[int] = []
+		for other_id in hiring:
+			var other: HEBusiness = businesses[other_id]
+			if other_id == business_id or other.kind == HEBusiness.Kind.WAREHOUSE or (members[other_id] as Array).size() < 2:
+				continue
+			if int(lost.get(other_id, 0)) >= CAPACITY_STEP_MAX_WORKERS:
+				continue
+			var other_wage := wages.pay_record(other)
+			if other_wage * (1.0 + JOB_SWITCH_PREMIUM) > offer or other_wage >= from_wage:
+				continue
+			var movable: Array[int] = []
+			for member_id in (members[other_id] as Array).slice(1):
+				var member: HEHousehold = households[member_id]
+				if day - member.employed_since_day >= JOB_SWITCH_MIN_TENURE_DAYS and member.worker_capacity() > 0:
+					movable.append(member_id)
+			if movable.is_empty():
+				continue
+			from_id = other_id
+			from_wage = other_wage
+			candidates = movable
+		if from_id == -1:
+			closed[business_id] = true
+			continue
+		var household_id: int = candidates[_nearest_available_index(candidates, _lookup_position("business", business_id), dwelling_positions)]
+		var h: HEHousehold = households[household_id]
+		(members[from_id] as Array).erase(household_id)
+		employed[from_id] -= h.worker_capacity()
+		lost[from_id] = int(lost.get(from_id, 0)) + h.worker_capacity()
+		_take_job(h, b, int(employed[business_id]), going_rate)
+		(members[business_id] as Array).append(household_id)
+		(members[business_id] as Array).sort()
+		employed[business_id] += h.worker_capacity()
+		drawn[business_id] = int(drawn.get(business_id, 0)) + h.worker_capacity()
+		if int(drawn[business_id]) >= CAPACITY_STEP_MAX_WORKERS:
+			closed[business_id] = true
+		_log_event("job", {"household_id": household_id, "business_id": business_id, "settlement_id": settlement_id,
+			"workers": h.worker_capacity(), "from_business_id": from_id, "offered_wage": offer, "previous_wage": from_wage})
+
+## The opening the next household goes to: among `hiring` businesses short of
+## their crew and not in `closed`, the highest offered wage, then the
+## least-filled crew (employed / capacity), then the lowest ID. -1 if none.
+func _best_opening(hiring: Array[int], employed: Dictionary, going_rate: float, closed: Dictionary) -> int:
+	var best := -1
+	var best_offer := -INF
+	var best_fill := INF
+	for business_id in hiring:
+		var b: HEBusiness = businesses[business_id]
+		var count: int = employed[business_id]
+		if count >= b.capacity or closed.has(business_id):
+			continue
+		var offer := wages.offered_wage(b, count, going_rate)
+		var fill := float(count) / float(b.capacity)
+		if offer > best_offer + 0.000001 or (absf(offer - best_offer) <= 0.000001 and fill < best_fill):
+			best = business_id
+			best_offer = offer
+			best_fill = fill
+	return best
+
+## Moves `h` into a job at `b`, which had `employed_before` workers. The first
+## hire into an empty crew locks in the going rate the opening offered.
+func _take_job(h: HEHousehold, b: HEBusiness, employed_before: int, going_rate: float) -> void:
+	if employed_before <= 0 and day >= b.entry_wage_until_day:
+		wages.start_entry_wage(b, wages.offered_wage(b, 0, going_rate))
+	h.employer_business_id = b.id
+	h.employed_since_day = day
 
 ## Position of a business or house from `position_lookup`, or Vector2.INF.
 func _lookup_position(kind: String, id: int) -> Vector2:

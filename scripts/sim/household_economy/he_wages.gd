@@ -39,6 +39,7 @@ var _sim:
 	get:
 		return _sim_ref.get_ref()
 var _wage_paid_cache: Dictionary = {} # business id -> {"day": int, "wage": float}
+var _pay_record_cache: Dictionary = {} # business id -> {"day": int, "pay": float}
 
 func _init(sim) -> void:
 	_sim_ref = weakref(sim)
@@ -67,8 +68,87 @@ func wage_paid_per_worker(b: HEBusiness) -> float:
 	var return_window := 14 if valley_trader else -1
 	var return_share := labour_share * 0.5 if valley_trader else labour_share
 	var wage := maxf(reservation, return_share * net_return_per_worker(b, return_window))
+	# An entrant (a business that hired from an empty crew) keeps the going rate
+	# it offered until it has a pay record of its own; see offered_wage.
+	if s.day < b.entry_wage_until_day:
+		wage = maxf(wage, b.entry_wage)
 	_wage_paid_cache[b.id] = {"day": s.day, "wage": wage}
 	return wage
+
+## How far back a household looks when it compares what jobs pay (see
+## pay_record): one Woodlot growing cycle (two of the Farm's), so a field
+## producer's harvest-to-harvest swing in its return-based wage does not read
+## as a better job.
+const PAY_RECORD_DAYS := 180
+
+## What an opening at `b` offers a worker when households compare jobs (see
+## HESimulation._hire_for_settlement). A business with a crew offers what its
+## jobs have paid (pay_record). A business with no crew has no pay record to go
+## on -- its return history is idle days -- so it offers the settlement's going
+## rate (`going_rate`, passed in so one hiring pass sees one figure); the first
+## hire locks that in as its entry wage (start_entry_wage), which it then offers
+## until its own record exists.
+func offered_wage(b: HEBusiness, employed_workers: int, going_rate: float) -> float:
+	if _sim.day < b.entry_wage_until_day:
+		return wage_paid_per_worker(b)
+	var record := pay_record(b)
+	if employed_workers > 0:
+		return record
+	return maxf(record, going_rate)
+
+## What a job at `b` has paid per worker over the last PAY_RECORD_DAYS days it
+## had a crew, or today's wage when it has had none.
+func pay_record(b: HEBusiness) -> float:
+	var s = _sim
+	var cached: Dictionary = _pay_record_cache.get(b.id, {})
+	if cached.get("day", -1) == s.day:
+		return float(cached["pay"])
+	var pay := b.ledger_pay_per_worker(PAY_RECORD_DAYS)
+	if pay < 0.0:
+		pay = wage_paid_per_worker(b)
+	else:
+		_pay_record_cache[b.id] = {"day": s.day, "pay": pay}
+	return pay
+
+## The first hire into an empty crew: `b` guarantees `offer` until it has a
+## pay record of its own -- as many staffed days as net_return_per_worker
+## needs before it trusts a return.
+func start_entry_wage(b: HEBusiness, offer: float) -> void:
+	var s = _sim
+	var window := b.rolling_window_days()
+	var needed_rows: int = mini(window, s.STAFFING_RETURN_WINDOW_DAYS) if b.uses_field_model() else (window if b.has_long_cycle() else mini(window, 14))
+	b.entry_wage = offer
+	b.entry_wage_until_day = s.day + needed_rows
+	_wage_paid_cache.erase(b.id)
+
+## The settlement's going rate: what the typical privately employed worker has
+## been paid (pay_record) -- the median over workers, not the mean, so a few workers sharing an
+## iron mine's or toolsmith's high returns do not set the rate an entrant
+## commits to. A treasury-paid crew (government, warehouse, water) is paid the
+## reference wage by rule, not by a market, so it is left out. The reference
+## wage when nobody is employed privately.
+func going_rate(settlement_id: int) -> float:
+	var s = _sim
+	var paid: Array = [] # [wage, workers]
+	var workers := 0
+	for business_id in (s.settlements[settlement_id] as HESettlement).business_ids:
+		var b: HEBusiness = s.businesses.get(business_id)
+		if b == null or b.kind in [HEBusiness.Kind.GOVERNMENT, HEBusiness.Kind.WAREHOUSE, HEBusiness.Kind.WATER]:
+			continue
+		var employed: int = s._business_employed_worker_count(business_id)
+		if employed <= 0:
+			continue
+		paid.append([pay_record(b), employed])
+		workers += employed
+	if workers <= 0:
+		return reference_wage_per_worker(settlement_id)
+	paid.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var counted := 0
+	for entry in paid:
+		counted += int(entry[1])
+		if counted * 2 >= workers:
+			return float(entry[0])
+	return float(paid.back()[0])
 
 ## B. The benchmark a business's return per worker is judged against when its
 ## capacity is tuned (_evaluate_business_capacity, _staffing_decision).
