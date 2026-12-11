@@ -29,7 +29,7 @@ Sources: [Working Aussie Source glossary](https://workingaussiesource.com/?p=859
 | X | lie down | Stop and eye the nearest sheep. Still pressures them, which holds the flock. |
 | H | that'll do | Back to heel. |
 
-Each key also plays the handler's real whistle for that call (`assets/audio/whistle/`, CC BY 4.0, Benboncan).
+Each key also plays the handler's real whistle for that call (`assets/audio/whistle/`, CC BY 4.0, Benboncan), at 1.3x speed and -12 dB. The "Walk as..." chooser has a checkbox to turn them off.
 
 With no sheep in range, a flank runs the dog 15 m out to the handler's left
 (come bye) or right (away), and it lies down there.

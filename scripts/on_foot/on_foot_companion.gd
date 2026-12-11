@@ -59,6 +59,12 @@ const WHISTLES := {
 	"lie_down": preload("res://assets/audio/whistle/whistle_lie_down.ogg"),
 	"thatll_do": preload("res://assets/audio/whistle/whistle_thatll_do.ogg"),
 }
+## Played faster than recorded (which also raises the pitch) and quietly.
+const WHISTLE_SPEED := 1.3
+const WHISTLE_VOLUME_DB := -12.0
+
+## Whether the calls play their whistles (toggled from the chooser scene).
+static var whistle_sounds_enabled: bool = true
 
 var mode: int = Mode.STAND
 var _data: Dictionary
@@ -107,7 +113,8 @@ func _ready() -> void:
 
 	if is_dog():
 		_whistle_player = AudioStreamPlayer.new()
-		_whistle_player.volume_db = -4.0
+		_whistle_player.volume_db = WHISTLE_VOLUME_DB
+		_whistle_player.pitch_scale = WHISTLE_SPEED
 		add_child(_whistle_player)
 
 func is_dog() -> bool:
@@ -138,7 +145,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## A new call cuts off the one still sounding, as a handler would.
 func _whistle(cmd: String) -> void:
-	if _whistle_player == null:
+	if _whistle_player == null or not whistle_sounds_enabled:
 		return
 	_whistle_player.stream = WHISTLES[cmd]
 	_whistle_player.play()
