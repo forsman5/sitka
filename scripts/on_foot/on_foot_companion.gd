@@ -26,6 +26,9 @@ const HEEL_MAX_SPEED := 9.0
 const RUN_SPEED := 4.5
 ## If the player gets this far away (e.g. fell out of the world and respawned), snap back.
 const TELEPORT_DISTANCE := 25.0
+## How close (metres) sheep let the dog get before fleeing. Smaller than the
+## played dog's 15 m so a dog at heel only nudges sheep near the handler.
+const DOG_SCARE_RADIUS := 10.0
 
 var mode: int = Mode.STAND
 var _data: Dictionary
@@ -40,6 +43,8 @@ func setup(as_human: bool, companion_mode: int) -> void:
 
 func _ready() -> void:
 	add_to_group("on_foot_companion")
+	if is_dog():
+		add_to_group(OnFootSheep.THREAT_GROUP)
 	# The island terrain lives on layer 2.
 	collision_mask = 1 | 2
 	floor_snap_length = 0.5
@@ -62,6 +67,13 @@ func _ready() -> void:
 		SkinTones.apply_random(_model)
 	_anim = _model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	_play("idle")
+
+func is_dog() -> bool:
+	return _data == DOG
+
+## Read by sheep (OnFootSheep.THREAT_GROUP).
+func scare_radius() -> float:
+	return DOG_SCARE_RADIUS
 
 func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
