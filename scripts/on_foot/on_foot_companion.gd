@@ -26,6 +26,9 @@ const DOG := {
 	"capsule_radius": 0.3,
 	"capsule_height": 0.8,
 	"anim": {"idle": "AnimalArmature|Idle", "walk": "AnimalArmature|Walk", "run": "AnimalArmature|Gallop",
+		# "lie" plays lie_down once, then loops lie_idle (tools/husky_lie_down.py).
+		"lie_down": "AnimalArmature|LieDown", "lie_idle": "AnimalArmature|Lie_Idle",
+		# Head-low "eye" while walking up holds its ground at the flock's edge.
 		"crouch": "AnimalArmature|Idle_2_HeadLow"},
 }
 
@@ -113,6 +116,11 @@ func _ready() -> void:
 	if _data == HUMAN:
 		SkinTones.apply_random(_model)
 	_anim = _model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	# FBX clips import without a loop flag; the held lie must loop or the queue ends.
+	if _anim != null and _data["anim"].has("lie_idle"):
+		var hold := _anim.get_animation(_data["anim"]["lie_idle"])
+		if hold != null:
+			hold.loop_mode = Animation.LOOP_LINEAR
 	_play("idle")
 
 func is_dog() -> bool:
@@ -315,7 +323,7 @@ func _lie_down(delta: float) -> void:
 	if sheep != null:
 		var to := sheep.global_position - global_position
 		yaw = atan2(-to.x, -to.z)
-	_face_and_animate(horiz, delta, yaw, "crouch")
+	_face_and_animate(horiz, delta, yaw, "lie")
 
 func _steer(target: Vector3, delta: float) -> Vector3:
 	var horiz := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, 30.0 * delta)
@@ -374,6 +382,14 @@ func _nearest_loose_sheep(from: Vector3, max_dist: float) -> OnFootSheep:
 
 func _play(key: String) -> void:
 	if _anim == null:
+		return
+	if key == "lie" and _data["anim"].has("lie_down"):
+		var down: String = _data["anim"]["lie_down"]
+		var hold: String = _data["anim"]["lie_idle"]
+		if _anim.current_animation == down or _anim.current_animation == hold:
+			return
+		_anim.play(down, 0.2)
+		_anim.queue(hold)
 		return
 	var clip: String = _data["anim"].get(key, _data["anim"]["idle"])
 	if _anim.current_animation != clip:
