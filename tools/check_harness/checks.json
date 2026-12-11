@@ -1,0 +1,64 @@
+{
+  "_comment": "Categories and per-script settings for tools/check_harness. Scripts found in scan_dirs but not listed here still run, under 'Uncategorized'. 'default': false keeps a script out of 'Run all checks' (it can still be run on its own). 'timeout' is seconds.",
+  "scan_dirs": ["scripts/sim/harness", "scripts/valley/harness"],
+  "exclude_prefixes": ["capture_", "perf_"],
+  "default_timeout": 600,
+  "ignore_error_patterns": [
+    "resources still in use at exit",
+    "ObjectDB instances leaked at exit"
+  ],
+  "categories": [
+    {"id": "household-core", "title": "Household economy: core rules", "description": "Labor market, producers, spending, households and hiring."},
+    {"id": "household-buildings", "title": "Household economy: buildings and upkeep", "description": "Housing upkeep, stone houses, heat, water and the quarry."},
+    {"id": "household-ui", "title": "Household dashboard and Town view", "description": "Loads the real dashboard scene headlessly and drives its UI."},
+    {"id": "town-layout", "title": "Town view layout", "description": "Pure-data checks of the Town view's layout, roads and villager schedules."},
+    {"id": "valley", "title": "Valley", "description": "Five-town valley economy, map definition and valley view."},
+    {"id": "legacy-sim", "title": "Pooled Simulation milestones", "description": "Older pooled Simulation acceptance checks (also used by Large Valleys)."},
+    {"id": "other", "title": "Other", "description": "Checks that live in these folders but test other experiments."},
+    {"id": "measurements", "title": "Measurements and long runs", "description": "Print numbers instead of passing or failing. Not part of Run all; run them on their own."},
+    {"id": "uncategorized", "title": "Uncategorized", "description": "New scripts not yet listed in tools/check_harness/checks.json."}
+  ],
+  "checks": {
+    "run_household_economy": {"category": "household-core"},
+    "check_presets": {"category": "household-core"},
+    "check_producer_plan": {"category": "household-core"},
+    "check_producer_offers": {"category": "household-core"},
+    "check_butcher_demand": {"category": "household-core"},
+    "check_household_spending": {"category": "household-core"},
+    "check_household_split": {"category": "household-core"},
+    "check_housing_assignment": {"category": "household-core"},
+    "check_job_proximity": {"category": "household-core"},
+
+    "check_house_maintenance": {"category": "household-buildings"},
+    "check_stone_house": {"category": "household-buildings"},
+    "check_heat_seasons": {"category": "household-buildings"},
+    "check_water": {"category": "household-buildings"},
+    "check_quarry": {"category": "household-buildings"},
+
+    "check_household_dashboard": {"category": "household-ui"},
+    "check_business_tabs": {"category": "household-ui"},
+    "check_town_view": {"category": "household-ui"},
+    "check_graph_view": {"category": "household-ui"},
+
+    "check_town_layout": {"category": "town-layout"},
+    "check_town_paths": {"category": "town-layout"},
+    "check_villager_schedule": {"category": "town-layout"},
+    "check_sheep_pen": {"category": "town-layout"},
+
+    "check_valley_economy": {"category": "valley"},
+    "check_valley_detail": {"category": "valley"},
+    "check_map_definition": {"category": "valley"},
+    "check_landscape": {"category": "valley"},
+    "check_camera_rotation": {"category": "valley"},
+
+    "run_year_simulation": {"category": "legacy-sim"},
+    "run_scenarios": {"category": "legacy-sim"},
+
+    "check_flock_steering": {"category": "other"},
+
+    "run_valley_trajectory": {"category": "measurements", "default": false, "timeout": 1800},
+    "run_multivalley": {"category": "measurements", "default": false, "timeout": 1800},
+    "measure_trade_timeline": {"category": "measurements", "default": false},
+    "measure_producer_stability": {"category": "measurements", "default": false, "timeout": 1800}
+  }
+}
