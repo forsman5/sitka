@@ -39,6 +39,8 @@ sheep (not penned, not dead). Every frame after that, the centre is the mean of
 the loose sheep within 15 m of the previous centre, and the flock radius is the
 farthest of those from it. A sheep that drifts more than 15 m off is dropped.
 
+Each key also plays the handler's real whistle for that call (`assets/audio/whistle/`, CC BY 4.0, Benboncan), at 1.3x speed and -12 dB. The "Walk as..." chooser has a checkbox to turn them off.
+
 With no sheep in range, a flank runs the dog 15 m out to the handler's left
 (come bye) or right (away), and it lies down there.
 
@@ -56,5 +58,5 @@ it from 22 m to 12 m from the handler in about 5 s while it stays bunched.
 1. **Stragglers:** re-gather sheep that drifted out of the flock, and handle a
    split flock (the centre can land between two clumps).
 2. **Auto-stop at balance on the first send** (a true outrun), plus *steady*.
-3. Whistle audio for each call. The dog doesn't avoid water yet.
+3. The dog doesn't avoid water yet.
 4. Drive, and shedding a single sheep.
