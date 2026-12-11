@@ -51,6 +51,7 @@ func _initialize() -> void:
 
 	_dog = StubDog.new()
 	_dog.add_to_group("on_foot_player")
+	_dog.add_to_group(SheepScript.THREAT_GROUP)
 	root.add_child(_dog)
 	for i in N:
 		var s: CharacterBody3D = SheepScript.new()
