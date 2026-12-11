@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sitka check harness</title>
+<script>
+  // Apply the saved theme before the page paints, so it doesn't flash light first.
+  (() => { const t = localStorage.getItem("harness.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; })();
+</script>
 <style>
   :root {
     color-scheme: light dark;
@@ -13,12 +17,19 @@
     --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme=light]) {
       --bg: #151514; --panel: #1e1e1c; --panel-2: #262624; --line: #34332f; --text: #ecebe6; --muted: #9a9890;
       --pass: #5cc27a; --pass-bg: #1c3324; --fail: #f07167; --fail-bg: #3a1f1c; --warn: #e8b04a; --warn-bg: #3a2d14;
       --run: #6f9cf0; --run-bg: #1c2840; --idle: #7b7a74; --idle-bg: #2a2a27; --accent: #6f9cf0;
     }
   }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #151514; --panel: #1e1e1c; --panel-2: #262624; --line: #34332f; --text: #ecebe6; --muted: #9a9890;
+    --pass: #5cc27a; --pass-bg: #1c3324; --fail: #f07167; --fail-bg: #3a1f1c; --warn: #e8b04a; --warn-bg: #3a2d14;
+    --run: #6f9cf0; --run-bg: #1c2840; --idle: #7b7a74; --idle-bg: #2a2a27; --accent: #6f9cf0;
+  }
+  :root[data-theme=light] { color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 1180px; margin: 0 auto; padding: 20px 20px 60px; }
@@ -137,6 +148,11 @@
         </select>
       </label>
       <span class="spacer"></span>
+      <label class="inline">theme
+        <select id="theme" aria-label="Color theme">
+          <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
+        </select>
+      </label>
       <button class="small" id="expand-all">Expand all</button>
       <button class="small" id="collapse-all">Collapse all</button>
     </div>
@@ -486,6 +502,12 @@ function setAll(value) {
   for (const [id, ge] of Object.entries(groupEls)) { collapsed[id] = value; ge.g.classList.toggle("collapsed", value); }
   localStorage.setItem("harness.collapsed", JSON.stringify(collapsed));
 }
+$("theme").value = localStorage.getItem("harness.theme") || "auto";
+$("theme").addEventListener("change", (e) => {
+  const t = e.target.value;
+  localStorage.setItem("harness.theme", t);
+  if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+});
 poll();
 </script>
 </body>
