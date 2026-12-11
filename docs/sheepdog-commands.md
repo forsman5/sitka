@@ -47,7 +47,7 @@ companion dog, 10 m scare radius). They sum the pushes from all threats in range
 so a flock squeezed between handler and dog feels both.
 
 Check: `scripts/on_foot/harness/check_dog_commands.gd`. A flank reaches the
-balance point in about 5 s without getting closer than about 7 m to a sheep.
+balance point in about 7 s (circling is capped at 0.5 rad/s, so a tight orbit is a steady 4 m/s) without getting closer than about 7 m to a sheep.
 Lying down there nudges the flock about 2 m and holds it. Walk up then fetches
 it from 22 m to 12 m from the handler in about 5 s while it stays bunched.
 

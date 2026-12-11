@@ -46,6 +46,10 @@ const DOG_SCARE_RADIUS := 10.0
 ## working distance between MIN and MAX; wide enough and the dog circles
 ## without moving the sheep (its scare radius is 10 m).
 const FLANK_SPEED := 9.0
+## Cap on how fast the dog goes round the flock (rad/s), so a tight orbit is a
+## steady circle instead of a 9 m/s whirl: 4 m/s at 8 m, full gallop only past
+## 18 m. Closing on or backing out to the orbit still uses FLANK_SPEED.
+const FLANK_MAX_ANGULAR_SPEED := 0.5
 const FLANK_CLEARANCE := 6.0
 const CLEARANCE_MIN := 2.0
 const CLEARANCE_MAX := 14.0
@@ -269,8 +273,9 @@ func _flank(delta: float) -> void:
 	var working := maxf(_flock_radius + working_clearance, FLANK_MIN_RADIUS)
 	# Too close: mostly push out. Too far: spiral in (a pear-shaped outrun).
 	var correction := clampf((working - dist) * 0.5, -1.5, 1.5)
-	var dir := (tangent + radial * correction).normalized()
-	var horiz := _steer(dir * FLANK_SPEED, delta)
+	var around := minf(FLANK_SPEED, FLANK_MAX_ANGULAR_SPEED * maxf(dist, FLANK_MIN_RADIUS))
+	var target := (tangent * around + radial * correction * FLANK_SPEED).limit_length(FLANK_SPEED)
+	var horiz := _steer(target, delta)
 	_face_and_animate(horiz, delta, rotation.y)
 
 ## Run (side run) or trot (back off) to _side_target, then lie down.

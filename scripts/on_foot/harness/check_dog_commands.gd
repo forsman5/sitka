@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> bool:
 				var straggle := _straggle(centre)
 				print("fetch: flock %.1f m -> %.1f m from handler in %.1f s, max straggle %.1f m" \
 					% [_fetch_start_dist, d, _phase_t, straggle])
-				_assert(_fetch_start_dist - d > 8.0, "walk up should fetch the flock to the handler")
+				_assert(d <= FETCH_TO, "walk up should fetch the flock to the handler")
 				_assert(straggle < 12.0, "flock should stay together while fetched")
 				_back_off_start = _flat(_dog.global_position - centre).length()
 				_dog.command_get_out()
