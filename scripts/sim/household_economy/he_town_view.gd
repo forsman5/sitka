@@ -674,7 +674,7 @@ func _sync_site(site: Dictionary) -> void:
 	var entry: Dictionary = _site_nodes.get(site_id, {})
 	if entry.is_empty() or entry["signature"] != signature:
 		if not entry.is_empty():
-			(entry["root"] as Node3D).queue_free()
+			_free_building(entry["root"])
 		entry = _build_site(site, occupied)
 		entry["signature"] = signature
 		_site_nodes[site_id] = entry
@@ -803,6 +803,27 @@ func _make_building(art: Dictionary, occupied: bool) -> Node3D:
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_overlay = overlay
 	return model
+
+## Every drawn site is torn down through here (rebuilt sites and the view
+## itself): a stone house's per-surface materials (_make_stone) freed together
+## with its snow overlay make the engine log "material is null" once per
+## surface, so the materials are detached before the node goes.
+func _free_building(root: Node3D) -> void:
+	_release_materials(root)
+	root.queue_free()
+
+static func _release_materials(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		for surface in mesh_node.get_surface_override_material_count():
+			mesh_node.set_surface_override_material(surface, null)
+		mesh_node.material_overlay = null
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for entry in _site_nodes.values():
+			if is_instance_valid(entry["root"]):
+				_release_materials(entry["root"])
 
 ## Tints and glosses every surface of `building`, keeping its textures.
 func _make_stone(building: Node3D) -> void:
