@@ -29,6 +29,8 @@ Sources: [Working Aussie Source glossary](https://workingaussiesource.com/?p=859
 | X | lie down | Stop and eye the nearest sheep. Still pressures them, which holds the flock. |
 | H | that'll do | Back to heel. |
 
+Each key also plays the handler's real whistle for that call (`assets/audio/whistle/`, CC BY 4.0, Benboncan).
+
 With no sheep in range, a flank runs the dog 15 m out to the handler's left
 (come bye) or right (away), and it lies down there.
 
@@ -45,5 +47,5 @@ Lying down there nudges the flock about 2 m toward the handler and holds it.
 1. **Walk up:** at balance, close in on the flock so the fetch continues (the
    check shows lie down alone only holds).
 2. **Auto-stop at balance on the first send** (a true outrun), plus *steady*.
-3. Whistle audio for each call. The dog doesn't avoid water yet.
+3. The dog doesn't avoid water yet.
 4. Drive, and shedding a single sheep.
