@@ -98,6 +98,8 @@ func _physics_process(delta: float) -> bool:
 		Phase.HOLD:
 			if _phase_t >= HOLD_SECONDS:
 				_report_hold(centre)
+				_assert(_dog_clip() == CompanionScript.DOG["anim"]["lie_idle"],
+					"held dog should be in the looping lie pose, was %s" % _dog_clip())
 				_dog.command_heel()
 				_next(Phase.HEEL)
 		Phase.HEEL:
@@ -106,6 +108,7 @@ func _physics_process(delta: float) -> bool:
 				var gap := _flat(_dog.global_position - heel).length()
 				print("heel: %.2f m from heel spot" % gap)
 				_assert(gap < 1.0, "that'll do should bring the dog to heel")
+				_assert(not _dog_clip().contains("Lie"), "dog at heel should be up, was %s" % _dog_clip())
 				# Walk the handler well away from the flock and send "away".
 				_handler.global_position = Vector3(0, 0, 60)
 				_dog.command_flank(false)
@@ -124,6 +127,10 @@ func _physics_process(delta: float) -> bool:
 			quit(0 if _ok else 1)
 			return true
 	return false
+
+func _dog_clip() -> String:
+	var ap := _dog.get("_anim") as AnimationPlayer
+	return ap.current_animation if ap != null else ""
 
 func _report_hold(centre: Vector3) -> void:
 	var end_dist := _flat(centre).length()
