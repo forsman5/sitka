@@ -90,7 +90,7 @@ func _ready() -> void:
 	if OnFootPlayer.selected_character == "dog":
 		hint.text = "Left click bark · " + hint.text
 	else:
-		hint.text = "E mount/dismount · " + hint.text
+		hint.text = "Dog: Z come bye · C away · X lie down · H that'll do · E mount/dismount · " + hint.text
 	hint.position = Vector2(12, 8)
 	var layer := CanvasLayer.new()
 	layer.add_child(hint)
