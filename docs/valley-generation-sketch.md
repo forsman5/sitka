@@ -66,35 +66,34 @@ layout; sites, roads, validation and the viewer do not change.
 
 ## Detailed bake (dev tool)
 
-The strategic view is 320x240 units. **Bake detailed** (viewer button) turns the
-current valley into a much larger, more finished one so you can judge what it
-would look like in play, then switches to the **Baked** view (RTS camera, sky,
-haze, shadows):
+The layout view is a square 320x320 units. **Bake detailed** (viewer button)
+turns the current valley into a **5 x 5 km** one (15.625 m per unit), then
+switches to the **Baked** view (RTS camera, sky, haze, shadows). The layout
+views take about half a second, so flip through seeds there and bake only the
+one you want.
 
-- **Scale:** the geography is scaled 3x (960x720 units, about 9x the area), so
-  settlements are spread apart. Pads scale with it (a town plateau is about 84
-  units in radius); roads and buildings keep real sizes (roads 4 wide).
-- **Terrain:** a 1 unit heightfield (about 690k cells) from the strategic field
-  plus broad, fine and micro noise detail, masked away from water and pads, then
-  24 passes of thermal erosion on everything unprotected.
+- **Sizes in metres:** settlement pads have a flat radius of 168 (town), 132
+  (port), 84 (villages) and 72 (fishing) (`pad_m` in `valley_gen_sites.gd`).
+  Rivers are 35-55 wide and tributaries 15-26; roads 4. The wider `grade` radius
+  only shapes the coarse layout and settlement spacing.
+- **Terrain:** a 5 m heightfield (about 1M cells), heights scaled 6x (a few
+  hundred metres of relief), with noise detail and 24 passes of thermal erosion.
+  Pads are levelled, then rivers cut, at their real size.
 - **Ground colour:** by height, slope (rock), shore (sand), moisture, forest
   floor, crop-row fields round towns and farms, and lighter pasture.
-- **Trees:** about 30k at 2 unit spacing, placed by a density field (lusher near
-  water, patchy, thinner with altitude and slope, boosted round woodland
-  settlements) and kept off roads and settlements. They use the game's own
-  `tree_single_A/B` models, one MultiMesh per terrain chunk.
-- **Villages:** the game's blue buildings on a spiral round each site (castle in
-  a town, mine at ore, tavern elsewhere), plus a ribbon-draped river and roads
-  from `TerrainRibbonBuilder`, a sea plane, and dashed boat routes.
+- **Trees:** about 85k at 8 m spacing, placed by a density field and kept off
+  roads and settlements, one MultiMesh per terrain chunk.
+- **Villages:** the game's blue buildings on a spiral round each site, plus
+  river and road ribbons, a sea plane and dashed boat routes. The counts were
+  not raised with the pads, so villages look sparse.
 
-Time: about 10 s on a desktop at default quality; the web build is several times
-slower (expect 1-2 min), so the bake is time-sliced and shows a progress bar with
-Cancel. Changing the spec discards the bake. Options (`scale`, `step`,
-`erosion`, `tree_spacing`) are `Bake.DEFAULTS` in `valley_gen_bake.gd`.
+Time: about 20 s on a desktop; the web build is several times slower. The bake
+is time-sliced, shows a progress bar and can be cancelled. Changing the spec
+discards it. Options are `Bake.DEFAULTS` in `valley_gen_bake.gd`.
 
 **Save bake** writes a folder (`spec.json`, `bake.json`, `heights.bin` and
 `heights.exr`, `colors.png`, `trees.bin`, and `map.tres`, the scaled
-`ValleyMapDefinition`; about 6 MB) to `data/valley_bakes/<landscape>_<seed>/`
+`ValleyMapDefinition`; about 11 MB) to `data/valley_bakes/<landscape>_<seed>/`
 (gitignored; force-add the ones worth keeping), or as a zip download in the web
 build. `Bake.load_dir()` reads it back. **Save spec** stays the small
 reproducible record; the bake is the frozen, game-ready result.
@@ -123,7 +122,7 @@ anything the game depends on.
 | Stage | Where | What it does |
 |---|---|---|
 | 1 Roster | `valley_spec.gd`, `valley_gen_sites.gd` | The spec's settlement list, names shuffled by seed. |
-| 2 Terrain | `valley_gen_terrain.gd` | Per-landscape base height, rivers carved in, coast/sea. Same 320x240 footprint as the authored valley. |
+| 2 Terrain | `valley_gen_terrain.gd` | Per-landscape base height, rivers carved in, coast/sea. A square 320x320 layout grid. |
 | 3 Sites | `valley_gen_sites.gd` | Scores candidate spots per role (flatness, water distance, elevation, downstream or shore position), then grades a flat pad under each site. |
 | 4 Roads | `valley_gen_roads.gd` | `AStarGrid2D` least-cost paths (slope and water weighted, sea impassable), minimum spanning tree plus a town-port road, then a ford record for every road/river crossing. |
 | 4b Sea routes | `valley_gen_sea.gd` | `AStarGrid2D` over open water (land solid, beaches discouraged) between harbours: on islands, a spanning link between the separate land road networks; on a coast, a chain along the shore. Emitted as `ValleyMapDefinition.water_routes`, ending at settlement waterfront anchors. |
@@ -139,7 +138,7 @@ vertex tints and contact sheets; `valley_gen_view.gd` is the scene.
 
 - The whole chain runs for three landscapes and emits a normal
   `ValleyMapDefinition`, so existing geometry validation applies unchanged.
-- On seeds 1-8: river valley 6/8 pass, coast 8/8, two-island archipelago 4/8, with every archipelago seed linked by a sea route. The rejects are
+- On seeds 1-8: river valley 6/8 pass, coast 7/8, two-island archipelago 3/8, with every archipelago seed linked by a sea route. The rejects are
   informative (no valid port site, roads climbing walls).
 - Settlements sit on graded pads, so a household town view could be placed on
   one with `(x, height(x, y), y)` as the town layout doc describes.
@@ -149,8 +148,8 @@ vertex tints and contact sheets; `valley_gen_view.gd` is the scene.
 - **Not the real economy.** The supply check is a proxy (a port counts as
   outside trade and supplies any import); running the household economy on a
   generated landscape needs the valley-economy integration (#19).
-- **Pad size vs town footprint.** Pads are 12-28 units; the town layout is
-  +/-80.
+- **Baked valley in the game view.** The view from #135 was framed for the
+  earlier 960x720 bake; its camera limits need updating for 5 km.
 - Water routes are geographic only (no `ValleySeed` edge or travel time), the
   game view has no renderer for `water_routes` yet, and boats do not avoid
   river mouths or follow currents. Islands of different size are not

@@ -10,7 +10,7 @@ const Bake = preload("res://scripts/valley/gen/valley_gen_bake.gd")
 const BakeScene = preload("res://scripts/valley/baked_valley_renderer.gd")
 const BakeData = preload("res://scripts/valley/valley_bake_data.gd")
 
-const COARSE := {"step": 6.0, "erosion": 2, "tree_spacing": 8.0}
+const COARSE := {"step": 20.0, "erosion": 2, "tree_spacing": 40.0}
 const SAVE_DIR := "user://valley_bake_check"
 
 func _init() -> void:
@@ -41,6 +41,9 @@ func _run() -> void:
 		failures += 1
 	if data["size"] != result["terrain"].SIZE * float(data["scale"]):
 		print("FAIL: baked size is not the layout size times the scale")
+		failures += 1
+	if data["size"] != Vector2(5000.0, 5000.0):
+		print("FAIL: baked valley is %s m, expected 5 x 5 km" % data["size"])
 		failures += 1
 	# A site's pad must still be at its recorded height after detail and erosion.
 	for site in data["sites"] as Array[Dictionary]:

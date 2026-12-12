@@ -99,15 +99,12 @@ static func add_crossings(map: ValleyMapDefinition) -> void:
 			var samples := Ribbon._sample_catmull_rom(map.road_path(road_id), 0.6)
 			var hits: Array[Vector2] = []
 			var last := Vector2.INF
-			for segment in range(samples.size() - 1):
-				var a := Vector2(samples[segment].x, samples[segment].z)
-				var b := Vector2(samples[segment + 1].x, samples[segment + 1].z)
-				for i in outline.size():
-					var hit: Variant = Geometry2D.segment_intersects_segment(a, b, outline[i], outline[(i + 1) % outline.size()])
-					if hit == null or (hit as Vector2).distance_to(last) < 0.01:
-						continue
-					last = hit
-					hits.append(hit)
+			for found in Ribbon.outline_hits(samples, outline):
+				var hit: Vector2 = found["point"]
+				if hit.distance_to(last) < 0.01:
+					continue
+				last = hit
+				hits.append(hit)
 			var pair := 0
 			for k in range(0, hits.size() - 1, 2):
 				var mid := (hits[k] + hits[k + 1]) * 0.5
@@ -116,7 +113,7 @@ static func add_crossings(map: ValleyMapDefinition) -> void:
 				map.crossings[id] = {
 					"kind": "ford", "name": id, "road": road_id, "river": river_id,
 					"position": Vector3(mid.x, 0.0, mid.y),
-					"radius": hits[k].distance_to(hits[k + 1]) * 0.5 + 8.0,
+					"radius": hits[k].distance_to(hits[k + 1]) * 0.5 + 1.0,
 					"width": 3.8, "seed": 9000 + map.crossings.size(),
 				}
 

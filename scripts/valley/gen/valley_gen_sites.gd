@@ -5,14 +5,17 @@ extends RefCounted
 
 const Terrain = preload("res://scripts/valley/gen/valley_gen_terrain.gd")
 
+## pad_m is the flat radius of the settlement in baked metres. grade is the much
+## wider, gentler levelling done on the coarse layout grid (in layout units),
+## which also sets how far apart settlements stay.
 const ROLES := {
-	"town": {"pad": 28.0, "district": "fields", "accent": Color("d6b45c"), "text": "Market town, mixed farms, and the hall"},
-	"port": {"pad": 22.0, "district": "port", "accent": Color("739fc1"), "text": "Port, milling, and outside trade"},
-	"ore": {"pad": 14.0, "district": "ore", "accent": Color("a66a4a"), "text": "Ore bank and small bloomery"},
-	"woodland": {"pad": 14.0, "district": "woodland", "accent": Color("547a45"), "text": "Woodland for timber and charcoal"},
-	"pasture": {"pad": 14.0, "district": "pasture", "accent": Color("a7c884"), "text": "Upland pasture for sheep, cattle, and wool"},
-	"farm": {"pad": 14.0, "district": "fields", "accent": Color("c9b458"), "text": "Farming hamlet"},
-	"fishing": {"pad": 12.0, "district": "coast", "accent": Color("5fa8a0"), "text": "Fishing village on the water"},
+	"town": {"pad_m": 168.0, "grade": 28.0, "district": "fields", "accent": Color("d6b45c"), "text": "Market town, mixed farms, and the hall"},
+	"port": {"pad_m": 132.0, "grade": 22.0, "district": "port", "accent": Color("739fc1"), "text": "Port, milling, and outside trade"},
+	"ore": {"pad_m": 84.0, "grade": 14.0, "district": "ore", "accent": Color("a66a4a"), "text": "Ore bank and small bloomery"},
+	"woodland": {"pad_m": 84.0, "grade": 14.0, "district": "woodland", "accent": Color("547a45"), "text": "Woodland for timber and charcoal"},
+	"pasture": {"pad_m": 84.0, "grade": 14.0, "district": "pasture", "accent": Color("a7c884"), "text": "Upland pasture for sheep, cattle, and wool"},
+	"farm": {"pad_m": 84.0, "grade": 14.0, "district": "fields", "accent": Color("c9b458"), "text": "Farming hamlet"},
+	"fishing": {"pad_m": 72.0, "grade": 12.0, "district": "coast", "accent": Color("5fa8a0"), "text": "Fishing village on the water"},
 }
 
 ## Scarce, constrained roles are placed first.
@@ -25,7 +28,7 @@ const SITE_MARGIN := Vector2(30.0, 30.0)
 const MIN_GAP := 14.0
 
 ## Returns {sites: Array[Dictionary], failures: PackedStringArray}. A site is
-## {id, role, name, pos: Vector2, pad, height, district, accent, text, waterfront}.
+## {id, role, name, pos: Vector2, pad, grade, height, district, accent, text, waterfront}.
 static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted) -> Dictionary:
 	var wanted: Array[Dictionary] = spec.roster()
 	wanted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ROLE_ORDER.find(a["role"]) < ROLE_ORDER.find(b["role"]))
@@ -49,7 +52,7 @@ static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted)
 	for entry in wanted:
 		var role: String = entry["role"]
 		var spec_role: Dictionary = ROLES[role]
-		var pad: float = spec_role["pad"]
+		var pad: float = spec_role["grade"]
 		var best := Vector2.INF
 		var best_score := -INF
 		# With several islands, prefer one that has no settlement yet.
@@ -77,7 +80,8 @@ static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted)
 			"role": role,
 			"name": names[sites.size()],
 			"pos": best,
-			"pad": pad,
+			"pad": float(spec_role["pad_m"]) / Terrain.METRES_PER_UNIT,
+			"grade": pad,
 			"height": terrain.land_height(best.x, best.y),
 			"district": spec_role["district"],
 			"accent": spec_role["accent"],
@@ -91,7 +95,7 @@ static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted)
 
 static func _clear_of(sites: Array[Dictionary], c: Vector2, pad: float) -> bool:
 	for s in sites:
-		if c.distance_to(s["pos"]) < pad + float(s["pad"]) + MIN_GAP:
+		if c.distance_to(s["pos"]) < pad + float(s["grade"]) + MIN_GAP:
 			return false
 	return true
 
@@ -113,8 +117,13 @@ static func _score(terrain: Terrain, role: String, c: Vector2, pad: float, eleva
 	var pasture_height := 0.12 if terrain.landscape == "island" else 0.4
 	var jitter := rng.randf() * 0.3
 	# Keep the whole pad out of the carved banks; waterside roles may sit on the water.
-	var min_bank := pad * 0.5 + 2.0 if role in WATERSIDE else pad * 0.8 + Terrain.BANK + 2.0
-	if terrain.landscape == "island" and role not in WATERSIDE:
+	var min_bank := pad * 0.8 + Terrain.BANK + 2.0
+	if role in WATERSIDE:
+		# Sea harbours sit on the shore. A river port keeps its baked pad just
+		# clear of the channel.
+		var metric_pad := float(ROLES[role]["pad_m"]) / Terrain.METRES_PER_UNIT
+		min_bank = pad * 0.5 + 2.0 if terrain.has_sea else metric_pad + Terrain.BANK + 1.0
+	elif terrain.landscape == "island":
 		min_bank = pad * 0.5 + 4.0
 	if bank < min_bank or trib_bank < min_bank:
 		return -INF
@@ -133,12 +142,12 @@ static func _score(terrain: Terrain, role: String, c: Vector2, pad: float, eleva
 				return -slope * 6.0 - sea / 30.0 + jitter
 			if tx < 0.7 / loose or bank > 40.0 * loose:
 				return -INF
-			return tx * 4.0 - slope * 6.0 - bank / 30.0 + jitter
+			return tx * 4.0 - slope * 6.0 - bank / 5.0 + jitter
 		"fishing":
 			var water := sea if terrain.has_sea else bank
 			if slope > 0.2 * loose or water > 24.0 * loose:
 				return -INF
-			return -slope * 5.0 - water / 20.0 + jitter
+			return -slope * 5.0 - water / 5.0 + jitter
 		"pasture":
 			if elev < pasture_height / loose or bank < inland / loose or slope > 0.3 * loose:
 				return -INF

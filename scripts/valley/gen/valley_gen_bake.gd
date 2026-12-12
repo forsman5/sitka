@@ -1,8 +1,8 @@
 extends RefCounted
 
-## Dev-tool bake: turns a validated strategic result (320x240 layout space) into
-## a larger, more detailed valley: the geography scaled up (3x by default, about
-## 10x the area), a finer heightfield with added detail and thermal erosion,
+## Dev-tool bake: turns a validated strategic result (320x320 layout space) into
+## a 5 x 5 km valley: the geography scaled up, rivers and settlement pads cut
+## to size in metres, a finer heightfield with added detail and thermal erosion,
 ## ground colours, many trees and village buildings. Time-sliced so the UI stays
 ## responsive while a dev waits. See docs/valley-generation-sketch.md.
 ##
@@ -12,14 +12,18 @@ extends RefCounted
 const Terrain = preload("res://scripts/valley/gen/valley_gen_terrain.gd")
 const Relief = preload("res://scripts/valley/gen/valley_gen_relief.gd")
 const Generator = preload("res://scripts/valley/gen/valley_generator.gd")
+const Roads = preload("res://scripts/valley/gen/valley_gen_roads.gd")
 
 const DEFAULTS := {
-	"scale": 3.0,
-	"step": 1.0,
-	"height_scale": 1.6,
+	"scale": Terrain.METRES_PER_UNIT,
+	"step": 5.0,
+	"height_scale": 6.0,
 	"erosion": 24,
-	"tree_spacing": 2.0,
+	"tree_spacing": 8.0,
 }
+const BED_DEPTH := 3.0
+## A pad blends back into the hillside over this many pad radii.
+const PAD_BLEND := 2.2
 const SLICE_MS := 12
 const ROAD_WIDTH := 4.0
 const ROUTE_WIDTH := 3.0
@@ -77,6 +81,10 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 	bank.resize(w * h)
 	flags.resize(w * h)
 	protect.resize(w * h)
+	var carve := _river_field(terrain, s, vs, step, size_w, w, h)
+	var river_dist: PackedFloat32Array = carve["dist"]
+	var river_floor: PackedFloat32Array = carve["floor"]
+	var large := _noise(spec.seed + 16, 0.004, 3)
 	var broad := _noise(spec.seed + 11, 0.018, 4)
 	var fine := _noise(spec.seed + 12, 0.07, 2)
 	var micro := _noise(spec.seed + 13, 0.18, 1)
@@ -86,16 +94,30 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 			var pw := Vector2(i * step - size_w.x * 0.5, j * step - size_w.y * 0.5)
 			var pl := pw / s
 			var idx := j * w + i
-			var bank_w := terrain.bank_at(pl.x, pl.y) * s
+			var shore_w := terrain.shore_at(pl.x, pl.y) * s if terrain.has_sea else INF
+			var bank_w := minf(river_dist[idx], shore_w)
 			var nearest := INF
 			for k in site_pos.size():
 				nearest = minf(nearest, pw.distance_to(site_pos[k]) / site_pad[k])
-			var mask := smoothstep(4.0, 30.0, bank_w) * smoothstep(0.9, 1.4, nearest)
-			var detail := (broad.get_noise_2d(pw.x, pw.y) * 3.2 + fine.get_noise_2d(pw.x, pw.y) * 0.9 + micro.get_noise_2d(pw.x, pw.y) * 0.22) * mask * detail_gain
-			heights[idx] = terrain.get_height(pl.x, pl.y) * vs + detail
+			var mask := smoothstep(4.0, 60.0, bank_w) * smoothstep(1.0, PAD_BLEND, nearest)
+			var detail := (large.get_noise_2d(pw.x, pw.y) * 14.0 + broad.get_noise_2d(pw.x, pw.y) * 3.2 + fine.get_noise_2d(pw.x, pw.y) * 0.9 + micro.get_noise_2d(pw.x, pw.y) * 0.22) * mask * detail_gain
+			# The layout's own river trench is too coarse at this size, so start from
+			# the uncarved land, level the pads, then cut the rivers.
+			var height := terrain.land_height(pl.x, pl.y) * vs + detail
+			for k in site_pos.size():
+				var reach := site_pad[k] * PAD_BLEND
+				var d := pw.distance_to(site_pos[k])
+				if d < reach and shore_w >= 0.0:
+					height = lerpf(height, float(sites[k]["height"]), 1.0 - smoothstep(site_pad[k], reach, d))
+			if river_dist[idx] < INF:
+				var bed := minf(height, river_floor[idx]) - BED_DEPTH
+				# Deeper cuts get wider sides.
+				var side := maxf(25.0, (height - bed) * 2.0)
+				height = lerpf(height, bed, 1.0 - smoothstep(-4.0, side, river_dist[idx]))
+			heights[idx] = height
 			bank[idx] = bank_w
 			flags[idx] = 1 if terrain.is_sea(pl.x, pl.y) else 0
-			protect[idx] = 1 if (bank_w < 6.0 or nearest < 0.95) else 0
+			protect[idx] = 1 if (bank_w < 12.0 or nearest < 1.0) else 0
 		await _tick(0.25 * float(j) / float(h), "Raising terrain detail")
 		if cancelled:
 			return {}
@@ -141,7 +163,7 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 		height_max = maxf(height_max, value)
 
 	# -- ground colours ------------------------------------------------------
-	var forest := _noise(spec.seed + 14, 0.012, 3)
+	var forest := _noise(spec.seed + 14, 0.004, 3)
 	var patch := _noise(spec.seed + 15, 0.05, 2)
 	var woodland_sites: Array[int] = []
 	for k in sites.size():
@@ -181,7 +203,7 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 					var pad: float = sites[k]["pad"]
 					var role: String = sites[k]["role"]
 					if (role == "town" or role == "farm") and d > pad and d < pad * 2.4 and slope < 0.25 and patch.get_noise_2d(pw.x, pw.y) > -0.1:
-						var rows := int(floor((pw.x + pw.y) / 6.0)) % 2 == 0
+						var rows := int(floor((pw.x + pw.y) / 24.0)) % 2 == 0
 						color = color.lerp(Color(0.66, 0.58, 0.28) if rows else Color(0.52, 0.55, 0.26), 0.7)
 					elif role == "pasture" and d < pad * 2.8 and slope < 0.3:
 						color = color.lerp(Color(0.46, 0.62, 0.3), 0.45)
@@ -263,6 +285,37 @@ func cancel() -> void:
 
 # -- helpers -----------------------------------------------------------------
 
+## Per cell: metres to the nearest river bank (negative in the water, INF far
+## from any river) and that reach's water-level floor.
+static func _river_field(terrain: Terrain, s: float, vs: float, step: float, size_w: Vector2, w: int, h: int) -> Dictionary:
+	const REACH := 300.0
+	var dist := PackedFloat32Array()
+	var floor_h := PackedFloat32Array()
+	dist.resize(w * h)
+	dist.fill(INF)
+	floor_h.resize(w * h)
+	for id in terrain.rivers:
+		var river: Dictionary = terrain.rivers[id]
+		var samples: PackedVector2Array = river["samples"]
+		var floors: PackedFloat32Array = river["floors"]
+		var half: float = float(river["width"]) * 0.5 * s
+		for k in samples.size() - 1:
+			var a := samples[k] * s
+			var b := samples[k + 1] * s
+			var pad := Vector2.ONE * (half + REACH)
+			var low := (a.min(b) - pad + size_w * 0.5) / step
+			var high := (a.max(b) + pad + size_w * 0.5) / step
+			for j in range(maxi(int(low.y), 0), mini(int(high.y) + 1, h)):
+				for i in range(maxi(int(low.x), 0), mini(int(high.x) + 1, w)):
+					var p := Vector2(i * step, j * step) - size_w * 0.5
+					var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.001), 0.0, 1.0)
+					var d := p.distance_to(a.lerp(b, t)) - half
+					var idx := j * w + i
+					if d < dist[idx]:
+						dist[idx] = d
+						floor_h[idx] = lerpf(floors[k], floors[k + 1], t) * vs
+	return {"dist": dist, "floor": floor_h}
+
 func _tick(fraction: float, text: String, force := false) -> void:
 	if force or Time.get_ticks_msec() - _slice_start >= SLICE_MS:
 		if _progress.is_valid():
@@ -292,7 +345,7 @@ static func _slope(heights: PackedFloat32Array, w: int, h: int, i: int, j: int, 
 static func _density(bank_w: float, slope: float, height: float, height_max: float, patch_noise: float, boost: float) -> float:
 	if bank_w < 2.0:
 		return 0.0
-	var f := 0.22 + 0.5 * exp(-maxf(bank_w, 0.0) / 90.0) + 0.38 * patch_noise + boost
+	var f := 0.22 + 0.5 * exp(-maxf(bank_w, 0.0) / 200.0) + 0.38 * patch_noise + boost
 	f *= (1.0 - smoothstep(0.6, 0.95, height / height_max)) * (1.0 - smoothstep(0.45, 0.8, slope))
 	return clampf(f, 0.0, 1.0)
 
@@ -361,12 +414,9 @@ func _scaled_map(src: ValleyMapDefinition, s: float, vs: float) -> ValleyMapDefi
 		route["width"] = ROUTE_WIDTH
 		route["points"] = _scale_points(route["points"], s)
 		map.water_routes[id] = route
-	for id in src.crossings:
-		var crossing: Dictionary = (src.crossings[id] as Dictionary).duplicate()
-		crossing["position"] = _scale_point(crossing["position"], s)
-		crossing["radius"] = float(crossing["radius"]) * s
-		crossing["width"] = ROAD_WIDTH + 1.0
-		map.crossings[id] = crossing
+	Roads.add_crossings(map)
+	for id in map.crossings:
+		map.crossings[id]["width"] = ROAD_WIDTH + 1.0
 	return map
 
 static func _scale_points(points: Array, s: float) -> Array:

@@ -7,16 +7,19 @@ extends RefCounted
 
 const Ribbon = preload("res://scripts/valley/terrain_ribbon_builder.gd")
 
-## Same footprint as the authored valley, so a generated one can replace it.
-const SIZE := Vector2(320.0, 240.0)
+## Layout space is a square grid in abstract units; METRES_PER_UNIT is what one
+## unit becomes in a baked valley, so the bake covers 5 x 5 km.
+const SIZE := Vector2(320.0, 320.0)
 const STEP := 2.5
 const W := 129
-const H := 97
+const H := 129
+const BAKED_METRES := 5000.0
+const METRES_PER_UNIT := BAKED_METRES / 320.0
 ## Rivers run past the map edge so clipping never shows an end cap.
 const EXTENT := 190.0
-const SAMPLE_SPACING := 6.0
+const SAMPLE_SPACING := 1.5
 const CARVE_DEPTH := 2.5
-const BANK := 5.0
+const BANK := 2.5
 const ISLAND_STRETCH := 1.35
 
 var world_seed := 0
@@ -99,6 +102,9 @@ func build(rng: RandomNumberGenerator, spec: RefCounted) -> void:
 	_build_land()
 	heights = land.duplicate()
 	finalize()
+
+static func _metres(value: float) -> float:
+	return value / METRES_PER_UNIT
 
 # -- landscape shape ---------------------------------------------------------
 
@@ -288,7 +294,7 @@ func _descending_floors(samples: PackedVector2Array) -> PackedFloat32Array:
 
 func _rivers_valley(rng: RandomNumberGenerator, tributary_count: int) -> void:
 	flow_sign = 1.0 if rng.randf() < 0.5 else -1.0
-	var width := rng.randf_range(14.0, 20.0)
+	var width := _metres(rng.randf_range(35.0, 50.0))
 	var z0 := rng.randf_range(-35.0, 35.0)
 	var amplitude := rng.randf_range(18.0, 42.0)
 	var phase := rng.randf_range(0.0, TAU)
@@ -334,13 +340,13 @@ func _rivers_valley(rng: RandomNumberGenerator, tributary_count: int) -> void:
 		var floors := PackedFloat32Array()
 		for i in samples.size():
 			floors.append(lerpf(head_floor, join_floor, float(i) / float(maxi(samples.size() - 1, 1))))
-		_register_river(id, "tributary", trib, rng.randf_range(8.0, 11.0), floors, id.capitalize().replace(" ", ""), {trib.size() - 1: junction_id})
+		_register_river(id, "tributary", trib, _metres(rng.randf_range(18.0, 26.0)), floors, id.capitalize().replace(" ", ""), {trib.size() - 1: junction_id})
 		side = -side
 
 func _rivers_shore(rng: RandomNumberGenerator, tributary_count: int) -> void:
 	var start := Vector2.ZERO
 	var end := Vector2.ZERO
-	var width := 8.0
+	var width := _metres(25.0)
 	var amplitude := 10.0
 	if landscape == "coast":
 		var perp_dir := Vector2(-sea_dir.y, sea_dir.x)
@@ -349,14 +355,14 @@ func _rivers_shore(rng: RandomNumberGenerator, tributary_count: int) -> void:
 		end = perp_dir * mouth_perp + sea_dir * (coast_pos + _coast_wobble(mouth_perp) + 14.0)
 		var start_perp := clampf(mouth_perp + rng.randf_range(-0.4, 0.4) * perp_half, -perp_half * 0.7, perp_half * 0.7)
 		start = perp_dir * start_perp - sea_dir * (_axis_half(sea_dir) + 30.0)
-		width = rng.randf_range(12.0, 18.0)
+		width = _metres(rng.randf_range(35.0, 55.0))
 		amplitude = rng.randf_range(14.0, 30.0)
 	else:
 		var theta := rng.randf() * TAU
 		var dir := Vector2(cos(theta), sin(theta))
 		start = island_center + Vector2(rng.randf_range(-10.0, 10.0), rng.randf_range(-8.0, 8.0))
 		end = _shore_point(start, dir) + dir * 14.0
-		width = rng.randf_range(7.0, 10.0)
+		width = _metres(rng.randf_range(20.0, 32.0))
 		amplitude = rng.randf_range(6.0, 14.0)
 	flow_start = start
 	flow_end = end
@@ -387,7 +393,7 @@ func _rivers_shore(rng: RandomNumberGenerator, tributary_count: int) -> void:
 		main_refs[index] = junction_id
 		var trib := _wavy_controls(rng, spring, join_xz, 5, 10.0)
 		trib[trib.size() - 1] = join
-		_register_river(id, "tributary", trib, rng.randf_range(6.0, 8.0), _descending_floors(_sample_xz(trib)), id.capitalize().replace(" ", ""), {trib.size() - 1: junction_id})
+		_register_river(id, "tributary", trib, _metres(rng.randf_range(15.0, 22.0)), _descending_floors(_sample_xz(trib)), id.capitalize().replace(" ", ""), {trib.size() - 1: junction_id})
 		side = -side
 
 # -- heightfield -------------------------------------------------------------

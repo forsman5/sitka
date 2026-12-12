@@ -53,10 +53,10 @@ static func run(result: Dictionary) -> Dictionary:
 		var worst := 0.0
 		for k in 8:
 			var a := float(k) * TAU / 8.0
-			var r: float = s["pad"] * 0.7
+			var r: float = s["grade"] * 0.7
 			var q := p + Vector2(cos(a), sin(a)) * r
 			# Banks and beaches are not buildable, so they are not judged.
-			var margin := 10.0 if terrain.has_sea else Terrain.BANK
+			var margin := 10.0 if terrain.has_sea else Terrain.BANK + Terrain.STEP
 			if terrain.bank_at(q.x, q.y) > margin:
 				worst = maxf(worst, terrain.slope_at(q.x, q.y))
 		if worst > MAX_PAD_SLOPE:

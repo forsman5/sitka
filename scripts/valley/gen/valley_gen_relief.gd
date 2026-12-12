@@ -36,7 +36,7 @@ static func tint_grid(result: Dictionary, bake_roads: bool) -> Image:
 			var bank := terrain.bank_dist[i]
 			if terrain.has_sea and terrain.shore[i] < 0.0:
 				color = WATER.lerp(SEA, clampf(-terrain.heights[i] / 4.0, 0.0, 1.0))
-			elif bank < -0.5:
+			elif terrain.river_bank[i] < 0.6:
 				color = WATER.lerp(WATER.darkened(0.25), clampf(-bank / 8.0, 0.0, 1.0))
 			elif terrain.has_sea and terrain.shore[i] < 4.0:
 				color = color.lerp(SAND, 0.75)

@@ -182,7 +182,7 @@ func _build_ui() -> void:
 	var bake_row := HBoxContainer.new()
 	side.add_child(bake_row)
 	_bake_button = _button("Bake detailed", func() -> void: _bake_detailed())
-	_bake_button.tooltip_text = "3x scale, 1 unit terrain with erosion, about 30k trees, villages. ~10 s on desktop, around 1-2 min in the web build."
+	_bake_button.tooltip_text = "5 x 5 km, 5 m terrain with erosion, trees and villages. Takes under a minute on desktop; much slower in the web build."
 	bake_row.add_child(_bake_button)
 	_cancel_button = _button("Cancel", func() -> void:
 		if _baker != null:
@@ -290,7 +290,7 @@ func _build_3d_stage() -> void:
 	_env_baked.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env_baked.fog_enabled = true
 	_env_baked.fog_light_color = Color(0.74, 0.82, 0.9)
-	_env_baked.fog_density = 0.00006
+	_env_baked.fog_density = 0.00002
 	_env_node = WorldEnvironment.new()
 	_env_node.environment = _env_strategic
 	_viewport.add_child(_env_node)
@@ -316,6 +316,12 @@ func _build_3d_stage() -> void:
 func _process(_delta: float) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	_rig.set_process((_mode == Mode.VIEW_3D or _mode == Mode.BAKED) and not (focus is LineEdit or focus is TextEdit))
+	if _mode == Mode.BAKED and _baked_world != null:
+		# A 5 km map needs wheel steps and labels that follow the zoom level.
+		var camera: Camera3D = _rig.get_node("Camera3D")
+		_rig.zoom_step = maxf(camera.size * 0.12, 10.0)
+		for label in _baked_world.find_children("*", "Label3D", true, false):
+			(label as Label3D).pixel_size = camera.size * 0.0004
 
 ## Strategic and baked views are different sizes, so the rig is re-bounded.
 func _configure_rig(baked: bool) -> void:
@@ -323,13 +329,15 @@ func _configure_rig(baked: bool) -> void:
 	camera.far = 6000.0
 	if baked and not _bake.is_empty():
 		var size: Vector2 = _bake["size"]
-		_rig.zoom_min = 40.0
-		_rig.zoom_max = 1600.0
-		_rig.zoom_step = 40.0
-		_rig.pivot_height = 700.0
+		# The camera has to stay well above the hills and far enough back that
+		# the near edge of a whole-map view is not clipped.
+		_rig.zoom_min = 80.0
+		_rig.zoom_max = size.x * 1.3
+		_rig.pivot_height = maxf(float(_bake["height_max"]) * 1.5, size.x * 0.75)
 		_rig.pan_limit = size * 0.5
 		_rig.max_ground_height = float(_bake["height_max"])
-		camera.size = 760.0
+		camera.far = _rig.pivot_height * 6.0
+		camera.size = size.x * 0.8
 	else:
 		_rig.zoom_min = 28.0
 		_rig.zoom_max = 420.0
@@ -432,9 +440,9 @@ func _show(mode: Mode) -> void:
 		_baked_world.visible = baked
 	_env_node.environment = _env_baked if baked else _env_strategic
 	_sun.shadow_enabled = baked
-	_sun.directional_shadow_max_distance = 1500.0
 	if (baked and _rig.pan_limit != _bake["size"] * 0.5) or (not baked and _rig.pan_limit != Terrain.SIZE * 0.5):
 		_configure_rig(baked)
+	_sun.directional_shadow_max_distance = _rig.pivot_height * 2.0 if baked else 1500.0
 	if mode == Mode.SHEET:
 		_build_sheet()
 

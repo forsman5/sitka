@@ -35,9 +35,9 @@ static func generate(spec: Spec) -> Dictionary:
 	var picked := Sites.pick(terrain, rng, spec)
 	var sites: Array[Dictionary] = picked["sites"]
 	for site in sites:
-		terrain.apply_pad(site["pos"], site["pad"], site["height"])
+		terrain.apply_pad(site["pos"], site["grade"], site["height"])
 	for site in sites:
-		terrain.stamp_pad(site["pos"], site["pad"], site["height"])
+		terrain.stamp_pad(site["pos"], site["grade"], site["height"])
 	terrain.finalize()
 
 	var roads := Roads.build(terrain, sites)
@@ -71,7 +71,7 @@ static func _emit_map(terrain: Terrain, sites: Array[Dictionary], roads: Array[D
 			record["waterfront"] = site["waterfront"]
 		map.settlements[site["id"]] = record
 	for id in terrain.junctions:
-		map.junctions[id] = {"position": terrain.junctions[id], "inner_radius": 14.0, "outer_radius": 30.0}
+		map.junctions[id] = {"position": terrain.junctions[id], "inner_radius": 3.0, "outer_radius": 6.0}
 	for id in terrain.rivers:
 		var river: Dictionary = terrain.rivers[id]
 		map.rivers[id] = {"node_name": river["node_name"], "width": river["width"], "points": river["map_points"]}
