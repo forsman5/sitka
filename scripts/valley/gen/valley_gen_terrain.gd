@@ -20,6 +20,8 @@ const EXTENT := 190.0
 const SAMPLE_SPACING := 1.5
 const CARVE_DEPTH := 2.5
 const BANK := 2.5
+## How far (layout height units) a tributary spring must be above its junction.
+const MIN_SPRING_RISE := 2.0
 const ISLAND_STRETCH := 1.35
 
 var world_seed := 0
@@ -93,7 +95,7 @@ func build(rng: RandomNumberGenerator, spec: RefCounted) -> void:
 	_shore_noise.frequency = 0.015
 	match landscape:
 		"coast":
-			_setup_coast(rng, spec.sea_side)
+			_setup_coast(rng, spec.sea_side, spec.sea_share)
 		"island":
 			_setup_island(rng, spec.islands)
 	valley_half = rng.randf_range(70.0, 120.0)
@@ -108,12 +110,15 @@ static func _metres(value: float) -> float:
 
 # -- landscape shape ---------------------------------------------------------
 
-func _setup_coast(rng: RandomNumberGenerator, side: String) -> void:
+func _setup_coast(rng: RandomNumberGenerator, side: String, share: float) -> void:
 	var sides := {"north": Vector2(0, -1), "south": Vector2(0, 1), "east": Vector2(1, 0), "west": Vector2(-1, 0)}
 	if side == "":
 		side = ["north", "south", "east", "west"][rng.randi_range(0, 3)]
 	sea_dir = sides[side]
 	coast_pos = _axis_half(sea_dir) * rng.randf_range(-0.05, 0.4)
+	if share > 0.0:
+		# Still drawn above, so the rest of the seed is unaffected.
+		coast_pos = _axis_half(sea_dir) * (1.0 - 2.0 * share)
 
 func _setup_island(rng: RandomNumberGenerator, count: int) -> void:
 	islands.clear()
@@ -378,12 +383,16 @@ func _rivers_shore(rng: RandomNumberGenerator, tributary_count: int) -> void:
 		var join_xz := Vector2(join.x, join.z)
 		var tangent := (Vector2(controls[index + 1].x, controls[index + 1].z) - Vector2(controls[index - 1].x, controls[index - 1].z)).normalized()
 		var across := Vector2(-tangent.y, tangent.x)
+		# A spring has to sit above the junction, or the water would have to run
+		# uphill (and the floor would be carved flat below it). Take the highest of
+		# a handful of candidates on both banks.
 		var spring := Vector2.INF
-		for attempt in 4:
+		var spring_height := _base_at(join_xz) + MIN_SPRING_RISE
+		for attempt in 12:
 			var candidate := join_xz + across * side * rng.randf_range(70.0, 120.0) + tangent * rng.randf_range(-40.0, 40.0)
-			if _shore_at(candidate) > 15.0 and absf(candidate.x) < SIZE.x * 0.5 - 8.0 and absf(candidate.y) < SIZE.y * 0.5 - 8.0:
+			if _shore_at(candidate) > 15.0 and absf(candidate.x) < SIZE.x * 0.5 - 8.0 and absf(candidate.y) < SIZE.y * 0.5 - 8.0 and _base_at(candidate) > spring_height:
 				spring = candidate
-				break
+				spring_height = _base_at(candidate)
 			side = -side
 		if spring == Vector2.INF:
 			continue
@@ -393,6 +402,8 @@ func _rivers_shore(rng: RandomNumberGenerator, tributary_count: int) -> void:
 		main_refs[index] = junction_id
 		var trib := _wavy_controls(rng, spring, join_xz, 5, 10.0)
 		trib[trib.size() - 1] = join
+		# Keep on the side of the chosen spring for the next tributary's sake.
+		side = 1.0 if (spring - join_xz).dot(across) > 0.0 else -1.0
 		_register_river(id, "tributary", trib, _metres(rng.randf_range(15.0, 22.0)), _descending_floors(_sample_xz(trib)), id.capitalize().replace(" ", ""), {trib.size() - 1: junction_id})
 		side = -side
 

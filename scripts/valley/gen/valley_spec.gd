@@ -32,6 +32,8 @@ var settlements: Array = []
 ## Radius in metres of open grazing round the first town (0 = none): the bake
 ## tints it as pasture and keeps most trees off it.
 var open_pasture_m := 0.0
+## Coast only: rough fraction of the map that is sea (0 = let the seed choose).
+var sea_share := 0.0
 
 static func preset(landscape_name: String, seed_value: int) -> RefCounted:
 	var spec: RefCounted = load("res://scripts/valley/gen/valley_spec.gd").new()
@@ -85,6 +87,8 @@ func validate() -> PackedStringArray:
 		errors.append("islands above 1 need the island landscape")
 	if relief < 0.3 or relief > 2.0:
 		errors.append("relief must be 0.3-2.0")
+	if sea_share != 0.0 and (sea_share < 0.1 or sea_share > 0.6):
+		errors.append("sea_share must be 0 or 0.1-0.6")
 	if not SIDES.has(sea_side):
 		errors.append("sea_side must be one of north/south/east/west or empty")
 	if settlements.is_empty():
@@ -108,7 +112,7 @@ func to_dict() -> Dictionary:
 		"seed": seed, "landscape": landscape, "main_river": main_river, "tributaries": tributaries,
 		"islands": islands, "sea_routes": sea_routes,
 		"relief": relief, "sea_side": sea_side, "settlements": settlements.duplicate(true),
-		"open_pasture_m": open_pasture_m,
+		"open_pasture_m": open_pasture_m, "sea_share": sea_share,
 	}
 
 func to_json() -> String:
@@ -134,6 +138,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	spec.relief = float(data.get("relief", spec.relief))
 	spec.sea_side = str(data.get("sea_side", spec.sea_side))
 	spec.open_pasture_m = float(data.get("open_pasture_m", spec.open_pasture_m))
+	spec.sea_share = float(data.get("sea_share", spec.sea_share))
 	if data.has("settlements") and data["settlements"] is Array:
 		spec.settlements = (data["settlements"] as Array).duplicate(true)
 	return spec

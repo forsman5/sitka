@@ -104,6 +104,9 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 			# The layout's own river trench is too coarse at this size, so start from
 			# the uncarved land, level the pads, then cut the rivers.
 			var height := terrain.land_height(pl.x, pl.y) * vs + detail
+			# Noise must not dip dry ground under the sea plane and leave puddles.
+			if terrain.has_sea and shore_w >= 0.0:
+				height = maxf(height, 0.6)
 			for k in site_pos.size():
 				var reach := site_pad[k] * PAD_BLEND
 				var d := pw.distance_to(site_pos[k])
