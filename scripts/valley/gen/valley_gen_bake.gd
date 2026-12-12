@@ -196,7 +196,11 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 					color = color.lerp(Relief.SAND, 0.8 * (1.0 - smoothstep(4.0, 14.0, bank_w)))
 				elif bank_w < 8.0:
 					color = color.lerp(Relief.WET_BANK, 0.5 * (1.0 - smoothstep(0.0, 8.0, bank_w)))
+				var grazing := _grazing(pw, sites, spec.open_pasture_m)
+				if grazing > 0.0 and slope < 0.3 and bank_w > 8.0:
+					color = color.lerp(Color(0.46, 0.62, 0.3), 0.5 * grazing)
 				var density := _density(bank_w, slope, height, height_max, forest.get_noise_2d(pw.x, pw.y), _boost(pw, sites, woodland_sites))
+				density *= 1.0 - 0.9 * grazing
 				color = color.lerp(Color(0.1, 0.24, 0.1), clampf(density, 0.0, 1.0) * 0.45)
 				for k in sites.size():
 					var d := pw.distance_to(sites[k]["pos"])
@@ -255,6 +259,7 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 				var role: String = sites[k]["role"]
 				if (role == "farm" or role == "pasture") and pw.distance_to(sites[k]["pos"]) < float(sites[k]["pad"]) * 2.0:
 					density *= 0.15
+			density *= 1.0 - 0.9 * _grazing(pw, sites, spec.open_pasture_m)
 			if accept_roll >= density:
 				continue
 			var high_ground := heights[idx] / height_max > 0.45
@@ -348,6 +353,19 @@ static func _density(bank_w: float, slope: float, height: float, height_max: flo
 	var f := 0.22 + 0.5 * exp(-maxf(bank_w, 0.0) / 200.0) + 0.38 * patch_noise + boost
 	f *= (1.0 - smoothstep(0.6, 0.95, height / height_max)) * (1.0 - smoothstep(0.45, 0.8, slope))
 	return clampf(f, 0.0, 1.0)
+
+## How much `p` belongs to the open grazing round the town (0-1). Woodland
+## settlements keep their trees.
+static func _grazing(p: Vector2, sites: Array[Dictionary], radius: float) -> float:
+	if radius <= 0.0:
+		return 0.0
+	var town := Vector2.INF
+	for site in sites:
+		if site["role"] == "woodland" and p.distance_to(site["pos"]) < float(site["pad"]) * 4.0:
+			return 0.0
+		if site["role"] == "town" and town == Vector2.INF:
+			town = site["pos"]
+	return 0.0 if town == Vector2.INF else 1.0 - smoothstep(radius * 0.75, radius, p.distance_to(town))
 
 static func _boost(p: Vector2, sites: Array[Dictionary], woodland_sites: Array[int]) -> float:
 	var best := 0.0

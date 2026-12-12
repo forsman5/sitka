@@ -82,7 +82,7 @@ static func build(terrain: Terrain, sites: Array[Dictionary], roads: Array[Dicti
 static func _route_nodes(terrain: Terrain, sites: Array[Dictionary], landing: Array[Vector2], parent: Array[int]) -> Array[int]:
 	var nodes: Array[int] = []
 	for i in sites.size():
-		if HARBOURS.has(sites[i]["role"]):
+		if HARBOURS.has(sites[i]["role"]) or sites[i].get("harbour", false):
 			nodes.append(i)
 	if terrain.landscape != "island":
 		return nodes

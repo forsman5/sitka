@@ -31,7 +31,11 @@ const MIN_GAP := 14.0
 ## {id, role, name, pos: Vector2, pad, grade, height, district, accent, text, waterfront}.
 static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted) -> Dictionary:
 	var wanted: Array[Dictionary] = spec.roster()
-	wanted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ROLE_ORDER.find(a["role"]) < ROLE_ORDER.find(b["role"]))
+	# Hand-placed entries go first so the searched ones keep clear of them.
+	wanted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.has("at_m") != b.has("at_m"):
+			return a.has("at_m")
+		return ROLE_ORDER.find(a["role"]) < ROLE_ORDER.find(b["role"]))
 	var names := NAMES.duplicate()
 	for i in range(names.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -59,7 +63,12 @@ static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted)
 		var occupied := {}
 		for s in sites:
 			occupied[terrain.island_at(s["pos"])] = true
-		for relaxed in [false, true]:
+		if entry.has("at_m"):
+			var at: Array = entry["at_m"]
+			var spot := Vector2(float(at[0]), float(at[1])) / Terrain.METRES_PER_UNIT
+			if not terrain.is_sea(spot.x, spot.y):
+				best = spot
+		for relaxed in ([] if entry.has("at_m") else [false, true]):
 			for c in candidates:
 				if not _clear_of(sites, c, pad):
 					continue
@@ -78,17 +87,19 @@ static func pick(terrain: Terrain, rng: RandomNumberGenerator, spec: RefCounted)
 		var site := {
 			"id": sites.size() + 1,
 			"role": role,
-			"name": names[sites.size()],
+			"name": str(entry.get("name", names[sites.size()])),
 			"pos": best,
 			"pad": float(spec_role["pad_m"]) / Terrain.METRES_PER_UNIT,
 			"grade": pad,
-			"height": terrain.land_height(best.x, best.y),
+			# Keep shore pads clear of the sea surface.
+			"height": maxf(terrain.land_height(best.x, best.y), 0.4) if terrain.has_sea else terrain.land_height(best.x, best.y),
 			"district": spec_role["district"],
 			"accent": spec_role["accent"],
 			"text": spec_role["text"],
 			"waterfront": null,
 		}
-		if role == "port":
+		site["harbour"] = role == "port" or bool(entry.get("harbour", false))
+		if site["harbour"]:
 			site["waterfront"] = terrain.waterfront_for(best)
 		sites.append(site)
 	return {"sites": sites, "failures": failures}

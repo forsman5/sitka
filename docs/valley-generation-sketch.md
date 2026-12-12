@@ -46,6 +46,12 @@ reviewable, approved record (the format for the ~50 reviewed places).
 | `settlements` | Roster: `role`, `count`, and `optional` (skipped silently when no site fits; a missing required role is a validation failure). Roles: town, port, ore, woodland, pasture, farm, fishing. Max 10. |
 | `seed` | Detail only: meanders, noise, site jitter, names. |
 
+To hand place a settlement, give its entry (count 1) `"at_m": [x, z]` in baked
+metres from the map centre (+z is south), plus an optional `"name"`;
+`"harbour": true` makes a town its own port. `"open_pasture_m"` keeps that radius
+round the town as open grazing in the bake. `data/valley_specs/coast_6_compact.json`
+is an example.
+
 `ValleySpec.preset(landscape, seed)` gives each landscape's default roster;
 `validate()` rejects unknown landscapes/roles, tributaries without a river, and
 so on, and the generator refuses an invalid spec.

@@ -1,0 +1,20 @@
+{
+  "landscape": "coast",
+  "seed": 6,
+  "islands": 1,
+  "main_river": true,
+  "tributaries": 1,
+  "relief": 1.0,
+  "sea_routes": true,
+  "sea_side": "",
+  "open_pasture_m": 2200,
+  "settlements": [
+    {"role": "town", "count": 1, "optional": false, "at_m": [-57, -1303], "name": "Garrow", "harbour": true},
+    {"role": "farm", "count": 1, "optional": false, "at_m": [-383, 452], "name": "Penrith"},
+    {"role": "fishing", "count": 1, "optional": false, "at_m": [-270, -350], "name": "Kestle"},
+    {"role": "fishing", "count": 1, "optional": false, "at_m": [-300, 1150], "name": "Yarrow"},
+    {"role": "woodland", "count": 1, "optional": false, "at_m": [-1000, -1000], "name": "Hollin"},
+    {"role": "ore", "count": 1, "optional": false, "at_m": [-1300, -1750], "name": "Oxley"},
+    {"role": "pasture", "count": 1, "optional": false, "at_m": [-1250, 500], "name": "Eastwick"}
+  ]
+}

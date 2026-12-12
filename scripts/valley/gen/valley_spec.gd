@@ -26,7 +26,12 @@ var relief := 1.0
 ## Coast only: which side the sea is on; "" lets the seed choose.
 var sea_side := ""
 ## [{role, count, optional}]. Optional roles are skipped silently when no site fits.
+## An entry may also be hand placed: "at_m": [x, z] in baked metres from the map
+## centre (+z is south), "name", and "harbour": true for a town that is its own port.
 var settlements: Array = []
+## Radius in metres of open grazing round the first town (0 = none): the bake
+## tints it as pasture and keeps most trees off it.
+var open_pasture_m := 0.0
 
 static func preset(landscape_name: String, seed_value: int) -> RefCounted:
 	var spec: RefCounted = load("res://scripts/valley/gen/valley_spec.gd").new()
@@ -57,7 +62,11 @@ func roster() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in settlements:
 		for i in int(entry.get("count", 1)):
-			result.append({"role": str(entry["role"]), "optional": bool(entry.get("optional", false))})
+			var item := {"role": str(entry["role"]), "optional": bool(entry.get("optional", false))}
+			for key in ["at_m", "name", "harbour"]:
+				if entry.has(key):
+					item[key] = entry[key]
+			result.append(item)
 	return result
 
 func validate() -> PackedStringArray:
@@ -86,6 +95,10 @@ func validate() -> PackedStringArray:
 			errors.append("Unknown settlement role in %s" % [entry])
 			continue
 		total += int(entry.get("count", 1))
+		if entry.has("at_m"):
+			var at: Variant = entry["at_m"]
+			if not at is Array or (at as Array).size() != 2 or int(entry.get("count", 1)) != 1:
+				errors.append("at_m needs [x, z] on an entry with count 1: %s" % [entry])
 	if total > 10:
 		errors.append("at most 10 settlements (got %d)" % total)
 	return errors
@@ -95,6 +108,7 @@ func to_dict() -> Dictionary:
 		"seed": seed, "landscape": landscape, "main_river": main_river, "tributaries": tributaries,
 		"islands": islands, "sea_routes": sea_routes,
 		"relief": relief, "sea_side": sea_side, "settlements": settlements.duplicate(true),
+		"open_pasture_m": open_pasture_m,
 	}
 
 func to_json() -> String:
@@ -119,6 +133,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	spec.sea_routes = bool(data.get("sea_routes", spec.sea_routes))
 	spec.relief = float(data.get("relief", spec.relief))
 	spec.sea_side = str(data.get("sea_side", spec.sea_side))
+	spec.open_pasture_m = float(data.get("open_pasture_m", spec.open_pasture_m))
 	if data.has("settlements") and data["settlements"] is Array:
 		spec.settlements = (data["settlements"] as Array).duplicate(true)
 	return spec

@@ -109,7 +109,7 @@ static func run(result: Dictionary) -> Dictionary:
 			for other in sites:
 				if other["id"] == s["id"]:
 					continue
-				var makes: Array = TRADE[other["role"]]["makes"]
+				var makes: Array = ["*"] if other.get("harbour", false) else TRADE[other["role"]]["makes"]
 				if makes.has(need) or makes.has("*"):
 					best = minf(best, distance.get(Vector2i(s["id"], other["id"]), INF))
 			if best == INF:
