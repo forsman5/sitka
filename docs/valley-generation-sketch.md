@@ -183,3 +183,8 @@ vertex tints and contact sheets; `valley_gen_view.gd` is the scene.
 # screenshots (needs a renderer): <output>_map.png, _3d.png, _sheet.png
 & '...console.exe' --path . --script res://scripts/valley/harness/capture_valley_generator.gd -- --output=C:/tmp/valley --seed=4 --landscape=coast
 ```
+
+## Coast shaping
+
+- `sea_share` (0.1-0.6): rough fraction of the map that is sea; 0 leaves it to the seed.
+- `estuary_mouth_m`, `estuary_length_m`: the main river widens into a fjord this wide at the coast and this far inland. With a harbour on each bank, no road crosses it and sea routes link the two.

@@ -9,6 +9,8 @@
   "sea_side": "",
   "open_pasture_m": 2200,
   "sea_share": 0.25,
+  "estuary_mouth_m": 1100,
+  "estuary_length_m": 2200,
   "settlements": [
     {"role": "port", "count": 1, "optional": false, "at_m": [1136, -1256], "name": "Oxley"},
     {"role": "town", "count": 1, "optional": false, "at_m": [897, 452], "name": "Quarn"},

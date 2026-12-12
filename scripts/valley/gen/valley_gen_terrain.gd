@@ -43,6 +43,10 @@ var mouth_height := 5.0
 
 var sea_dir := Vector2.RIGHT
 var coast_pos := 0.0
+## Fjord-like river mouth: centreline points from the sea inland, and the half
+## width of the water at each (empty = none).
+var _inlet := PackedVector2Array()
+var _inlet_half := PackedFloat32Array()
 ## The largest island (index 0): home of the main river and the focus point.
 var island_center := Vector2.ZERO
 var island_radius := 85.0
@@ -100,7 +104,11 @@ func build(rng: RandomNumberGenerator, spec: RefCounted) -> void:
 			_setup_island(rng, spec.islands)
 	valley_half = rng.randf_range(70.0, 120.0)
 	valley_rise = rng.randf_range(22.0, 38.0) * relief
+	_inlet.clear()
+	_inlet_half.clear()
 	_build_rivers(rng, spec)
+	if landscape == "coast" and spec.estuary_mouth_m > 0.0 and spec.estuary_length_m > 0.0 and rivers.has("main"):
+		_build_inlet(_metres(spec.estuary_mouth_m), _metres(spec.estuary_length_m))
 	_build_land()
 	heights = land.duplicate()
 	finalize()
@@ -183,12 +191,62 @@ static func _axis_half(dir: Vector2) -> float:
 func _coast_wobble(perp: float) -> float:
 	return 22.0 * _shore_noise.get_noise_2d(perp, 0.0) + 8.0 * _shore_noise.get_noise_2d(perp * 3.0, 100.0)
 
+## Signed distance to the open coast, ignoring the inlet.
+func _coastline(p: Vector2) -> float:
+	var perp_dir := Vector2(-sea_dir.y, sea_dir.x)
+	return coast_pos + _coast_wobble(p.dot(perp_dir)) - p.dot(sea_dir)
+
+## Widens the main river into the sea: the river's own width at the head of the
+## inlet, growing to `mouth` where it crosses the coast.
+func _build_inlet(mouth: float, length: float) -> void:
+	var samples: PackedVector2Array = rivers["main"]["samples"]
+	var river_half: float = float(rivers["main"]["width"]) * 0.5
+	var inland := 0.0
+	var previous := Vector2.INF
+	# Samples run downstream, so walk back from the mouth. The distance starts
+	# counting once the river is inside the coastline.
+	for k in range(samples.size() - 1, -1, -1):
+		var p := samples[k]
+		if previous != Vector2.INF and _coastline(previous) >= 0.0:
+			inland += p.distance_to(previous)
+		if inland > length:
+			break
+		previous = p
+		var t := 1.0 - inland / length
+		_inlet.append(p)
+		_inlet_half.append(lerpf(river_half, mouth * 0.5, t * t))
+	# Carry the mouth out to sea so the two shores keep flaring.
+	var out := (_inlet[0] - _inlet[mini(8, _inlet.size() - 1)]).normalized()
+	for i in range(1, 9):
+		_inlet.insert(0, _inlet[0] + out * 4.0)
+		_inlet_half.insert(0, mouth * 0.5 + float(i))
+
+func has_inlet() -> bool:
+	return not _inlet.is_empty()
+
+## Which side of the main river a point is on (1 or -1).
+func bank_side(p: Vector2) -> int:
+	if not rivers.has("main"):
+		return 1
+	var samples: PackedVector2Array = rivers["main"]["samples"]
+	var nearest := 0
+	for k in samples.size() - 1:
+		if p.distance_squared_to(samples[k]) < p.distance_squared_to(samples[nearest]):
+			nearest = k
+	return 1 if (samples[nearest + 1] - samples[nearest]).cross(p - samples[nearest]) >= 0.0 else -1
+
+## Signed distance to the inlet's shore (negative in its water, INF without one).
+func _inlet_shore(p: Vector2) -> float:
+	var best := INF
+	for k in _inlet.size():
+		best = minf(best, p.distance_to(_inlet[k]) - _inlet_half[k])
+	return best
+
 ## Signed distance to the coast: positive on land, negative in the sea.
 func _shore_at(p: Vector2) -> float:
 	match landscape:
 		"coast":
-			var perp_dir := Vector2(-sea_dir.y, sea_dir.x)
-			return coast_pos + _coast_wobble(p.dot(perp_dir)) - p.dot(sea_dir)
+			return minf(_coastline(p), _inlet_shore(p))
 		"island":
 			var best := -INF
 			for i in islands.size():

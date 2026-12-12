@@ -34,6 +34,10 @@ var settlements: Array = []
 var open_pasture_m := 0.0
 ## Coast only: rough fraction of the map that is sea (0 = let the seed choose).
 var sea_share := 0.0
+## Coast only: the main river widens into a fjord-like inlet this wide where it
+## meets the coast and this far inland (0 = a plain river mouth).
+var estuary_mouth_m := 0.0
+var estuary_length_m := 0.0
 
 static func preset(landscape_name: String, seed_value: int) -> RefCounted:
 	var spec: RefCounted = load("res://scripts/valley/gen/valley_spec.gd").new()
@@ -89,6 +93,8 @@ func validate() -> PackedStringArray:
 		errors.append("relief must be 0.3-2.0")
 	if sea_share != 0.0 and (sea_share < 0.1 or sea_share > 0.6):
 		errors.append("sea_share must be 0 or 0.1-0.6")
+	if estuary_mouth_m < 0.0 or estuary_length_m < 0.0 or estuary_mouth_m > 2000.0:
+		errors.append("estuary_mouth_m must be 0-2000 and estuary_length_m not negative")
 	if not SIDES.has(sea_side):
 		errors.append("sea_side must be one of north/south/east/west or empty")
 	if settlements.is_empty():
@@ -113,6 +119,7 @@ func to_dict() -> Dictionary:
 		"islands": islands, "sea_routes": sea_routes,
 		"relief": relief, "sea_side": sea_side, "settlements": settlements.duplicate(true),
 		"open_pasture_m": open_pasture_m, "sea_share": sea_share,
+		"estuary_mouth_m": estuary_mouth_m, "estuary_length_m": estuary_length_m,
 	}
 
 func to_json() -> String:
@@ -139,6 +146,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	spec.sea_side = str(data.get("sea_side", spec.sea_side))
 	spec.open_pasture_m = float(data.get("open_pasture_m", spec.open_pasture_m))
 	spec.sea_share = float(data.get("sea_share", spec.sea_share))
+	spec.estuary_mouth_m = float(data.get("estuary_mouth_m", spec.estuary_mouth_m))
+	spec.estuary_length_m = float(data.get("estuary_length_m", spec.estuary_length_m))
 	if data.has("settlements") and data["settlements"] is Array:
 		spec.settlements = (data["settlements"] as Array).duplicate(true)
 	return spec

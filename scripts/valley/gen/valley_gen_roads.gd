@@ -60,7 +60,19 @@ static func build(terrain: Terrain, sites: Array[Dictionary]) -> Array[Dictionar
 	for i in n:
 		parent.append(i)
 	var chosen: Array[Vector2i] = []
+	# A fjord splits the land. With a harbour on each bank, boats link the two
+	# and no road goes the long way round its head.
+	var banks: Array[int] = []
+	var harbour_banks := {}
+	for site in sites:
+		var bank := terrain.bank_side(site["pos"])
+		banks.append(bank)
+		if site["role"] == "port" or site["role"] == "fishing" or site.get("harbour", false):
+			harbour_banks[bank] = true
+	var split := terrain.has_inlet() and harbour_banks.size() > 1
 	for e in edges:
+		if split and banks[e.x] != banks[e.y]:
+			continue
 		var root_a := _find(parent, e.x)
 		var root_b := _find(parent, e.y)
 		if root_a != root_b:
@@ -70,7 +82,8 @@ static func build(terrain: Terrain, sites: Array[Dictionary]) -> Array[Dictionar
 	var port := _index_of(sites, "port")
 	if town >= 0 and port >= 0:
 		var trade := Vector2i(mini(town, port), maxi(town, port))
-		if not chosen.has(trade) and costs.has(trade) and costs[trade] < INF:
+		if not chosen.has(trade) and costs.has(trade) and costs[trade] < INF \
+				and not (split and banks[trade.x] != banks[trade.y]):
 			chosen.append(trade)
 
 	var roads: Array[Dictionary] = []
