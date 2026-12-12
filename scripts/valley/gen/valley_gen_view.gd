@@ -49,7 +49,7 @@ var _env_baked: Environment
 var _sun: DirectionalLight3D
 
 var _landscape_box: OptionButton
-var _seed_box: SpinBox
+var _seed_box: LineEdit
 var _river_check: CheckBox
 var _tribs_box: SpinBox
 var _islands_box: SpinBox
@@ -102,13 +102,16 @@ func _build_ui() -> void:
 	var seed_row := HBoxContainer.new()
 	side.add_child(seed_row)
 	seed_row.add_child(_button("<", func() -> void: _set_seed(_spec.seed - 1)))
-	_seed_box = SpinBox.new()
-	_seed_box.min_value = 0
-	_seed_box.max_value = 999999
-	_seed_box.value = _spec.seed
-	_seed_box.prefix = "seed"
+	var seed_label := Label.new()
+	seed_label.text = "seed"
+	seed_row.add_child(seed_label)
+	# A plain field: the < and > buttons already step the seed.
+	_seed_box = LineEdit.new()
+	_seed_box.text = str(_spec.seed)
+	_seed_box.max_length = 6
 	_seed_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_seed_box.value_changed.connect(func(v: float) -> void: _set_seed(int(v)))
+	_seed_box.text_submitted.connect(func(_text: String) -> void: _commit_seed_text())
+	_seed_box.focus_exited.connect(_commit_seed_text)
 	seed_row.add_child(_seed_box)
 	seed_row.add_child(_button(">", func() -> void: _set_seed(_spec.seed + 1)))
 	seed_row.add_child(_button("Random", func() -> void: _set_seed(randi() % 100000)))
@@ -370,10 +373,16 @@ func _set_seed(value: int) -> void:
 	_spec.seed = value
 	_generate()
 
+## Applies a typed seed; anything that is not a whole number is reverted.
+func _commit_seed_text() -> void:
+	if _seed_box.text.is_valid_int():
+		_set_seed(_seed_box.text.to_int())
+	_seed_box.text = str(_spec.seed)
+
 ## Mirrors the spec into the controls and the JSON box without re-triggering them.
 func _sync_controls() -> void:
 	_landscape_box.select(maxi(Spec.LANDSCAPES.find(_spec.landscape), 0))
-	_seed_box.set_value_no_signal(_spec.seed)
+	_seed_box.text = str(_spec.seed)
 	_river_check.set_pressed_no_signal(_spec.main_river)
 	_tribs_box.set_value_no_signal(_spec.tributaries)
 	_islands_box.set_value_no_signal(_spec.islands)
