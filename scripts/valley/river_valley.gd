@@ -103,8 +103,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if point == Vector3.INF:
 			return
 		var nearest_id := -1
-		var nearest_distance := 8.0
+		var nearest_distance := _selection_radius()
 		for settlement_id in map_definition.settlements:
+			if not _economy.towns.has(settlement_id):
+				continue
 			var visual_position: Vector2 = settlement_cluster_positions.get(
 				settlement_id,
 				Vector2(map_definition.settlements[settlement_id]["site"].x, map_definition.settlements[settlement_id]["site"].z),
@@ -115,6 +117,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				nearest_id = settlement_id
 		if nearest_id != -1:
 			_select_settlement(nearest_id)
+
+## How close a click must land to a settlement, in world units.
+func _selection_radius() -> float:
+	return 8.0
 
 func _ground_point(screen_position: Vector2) -> Vector3:
 	var origin := _camera.project_ray_origin(screen_position)
@@ -156,13 +162,10 @@ func _build_channel_ford(spec: Dictionary, outline: PackedVector2Array, water: M
 	# Select the bank pair near the explicitly authored crossing.
 	var samples := TerrainRibbonBuilder._sample_catmull_rom(route, 0.6)
 	var banks: Array[Vector2] = []
-	for segment in range(samples.size() - 1):
-		var start := Vector2(samples[segment].x, samples[segment].z)
-		var finish := Vector2(samples[segment + 1].x, samples[segment + 1].z)
-		for i in outline.size():
-			var hit: Variant = Geometry2D.segment_intersects_segment(start, finish, outline[i], outline[(i + 1) % outline.size()])
-			if hit != null and hit.distance_to(Vector2(anchor.x, anchor.z)) <= spec["radius"] and (banks.is_empty() or banks.back().distance_to(hit) > 0.01):
-				banks.append(hit)
+	for found in TerrainRibbonBuilder.outline_hits(samples, outline):
+		var hit: Vector2 = found["point"]
+		if hit.distance_to(Vector2(anchor.x, anchor.z)) <= spec["radius"] and (banks.is_empty() or banks.back().distance_to(hit) > 0.01):
+			banks.append(hit)
 	if banks.size() != 2:
 		push_error("%s ford requires two riverbank intersections; found %d" % [prefix, banks.size()])
 		return
@@ -174,7 +177,8 @@ func _build_channel_ford(spec: Dictionary, outline: PackedVector2Array, water: M
 	var reach := banks[0].distance_to(banks[1]) * 0.5 + 4.0
 	for i in range(0, faces.size(), 3):
 		var triangle := PackedVector3Array([faces[i], faces[i + 1], faces[i + 2]])
-		if minf(triangle[0].z, minf(triangle[1].z, triangle[2].z)) <= center.y + reach and maxf(triangle[0].z, maxf(triangle[1].z, triangle[2].z)) >= center.y - reach:
+		if minf(triangle[0].z, minf(triangle[1].z, triangle[2].z)) <= center.y + reach and maxf(triangle[0].z, maxf(triangle[1].z, triangle[2].z)) >= center.y - reach \
+				and minf(triangle[0].x, minf(triangle[1].x, triangle[2].x)) <= center.x + reach and maxf(triangle[0].x, maxf(triangle[1].x, triangle[2].x)) >= center.x - reach:
 			nearby_faces.append(triangle)
 	var surface_height := Callable(self, "_channel_ford_height").bind(nearby_faces)
 	var crossing := PackedVector3Array([Vector3(banks[0].x, 0, banks[0].y), Vector3(center.x, 0, center.y), Vector3(banks[1].x, 0, banks[1].y)])

@@ -40,11 +40,13 @@ func _run() -> void:
 		elif view.get("_baked_world").get_node_or_null("River_main") == null:
 			push_error("Baked main river surface is missing")
 			failures += 1
-		if view.get_node_or_null("ford_road_2_4_main_0FordShallows") == null:
-			push_error("The generated road/river crossing has no ford overlay")
-			failures += 1
-		if view.map_definition.water_routes.size() != 0:
-			push_error("The approved bake unexpectedly has water routes")
+		for crossing in view.map_definition.crossings.values():
+			if view.get_node_or_null("%sFordShallows" % crossing["name"]) == null:
+				push_error("Road/river crossing %s has no ford overlay" % crossing["name"])
+				failures += 1
+		var spare: int = view.map_definition.settlements.size() - economy.towns.size()
+		if spare != 2:
+			push_error("Expected a farm and a fishing site left unsettled, got %d spare sites" % spare)
 			failures += 1
 		view._select_settlement(ValleySeed.STAITHE)
 		if view.get("_selection_title").text != "Staithe":

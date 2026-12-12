@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 func _check() -> void:
 	var failures := 0
-	var bake := Bake.load_dir("res://data/valley_bakes/river_valley_1")
+	var bake := Bake.load_dir("res://data/valley_bakes/coast_6")
 	if bake.is_empty():
 		push_error("Approved baked valley is missing from the Web export: %s" % Bake.last_load_error)
 		failures += 1

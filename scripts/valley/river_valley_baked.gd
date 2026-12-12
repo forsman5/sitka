@@ -7,7 +7,7 @@ extends "res://scripts/valley/river_valley.gd"
 const Bake = preload("res://scripts/valley/valley_bake_data.gd")
 const BakeScene = preload("res://scripts/valley/baked_valley_renderer.gd")
 
-const BAKE_DIR := "res://data/valley_bakes/river_valley_1"
+const BAKE_DIR := "res://data/valley_bakes/coast_6"
 const ROLE_TO_SETTLEMENT_ID := {
 	"town": ValleySeed.ALDFORD,
 	"pasture": ValleySeed.HIGH_FELL,
@@ -15,6 +15,9 @@ const ROLE_TO_SETTLEMENT_ID := {
 	"ore": ValleySeed.IRONBANK,
 	"port": ValleySeed.STAITHE,
 }
+## Generated sites without an economy (spare villages) keep ids from here up.
+## They are ground for later settlement: no town, buildings or selection.
+const EXPANSION_ID_BASE := 100
 
 var _bake: Dictionary = {}
 var _baked_world: Node3D
@@ -36,7 +39,7 @@ func _ready() -> void:
 	_bake_status.add_theme_font_size_override("font_size", 18)
 	_valley_canvas.add_child(_bake_status)
 	var builder := BakeScene.new()
-	_baked_world = await builder.build(_bake, get_tree(), Callable(self, "_update_bake_status"), 0.78, self)
+	_baked_world = await builder.build(_settled_bake(), get_tree(), Callable(self, "_update_bake_status"), 0.78, self)
 	if _baked_world == null:
 		push_error("Could not build the approved valley bake scene")
 		_show_bake_error("Could not build the approved valley terrain.")
@@ -51,6 +54,20 @@ func _ready() -> void:
 	_build_landscape()
 	set_process(true)
 	set_process_unhandled_input(true)
+
+## The bake without the placeholder houses of sites nobody has settled yet.
+func _settled_bake() -> Dictionary:
+	var settled := {}
+	for site in _bake["sites"]:
+		if ROLE_TO_SETTLEMENT_ID.has(site["role"]):
+			settled[int(site["id"])] = true
+	var result := _bake.duplicate()
+	var buildings: Array[Dictionary] = []
+	for building in _bake["buildings"]:
+		if settled.has(int(building["site"])):
+			buildings.append(building)
+	result["buildings"] = buildings
+	return result
 
 func _update_bake_status(fraction: float, message: String) -> void:
 	if _bake_status != null:
@@ -80,10 +97,9 @@ func _map_for_economy(source: Resource):
 	for source_id in source_map.settlements:
 		var record: Dictionary = source_map.settlements[source_id]
 		var role: String = str(record.get("kind", ""))
-		if not ROLE_TO_SETTLEMENT_ID.has(role):
-			push_error("The baked valley has no economy mapping for settlement role '%s'" % role)
-			continue
-		var target_id: int = ROLE_TO_SETTLEMENT_ID[role]
+		var target_id: int = ROLE_TO_SETTLEMENT_ID.get(role, EXPANSION_ID_BASE + int(source_id))
+		if settlements.has(target_id):
+			target_id = EXPANSION_ID_BASE + int(source_id)
 		id_map[int(source_id)] = target_id
 		settlements[target_id] = record.duplicate(true)
 	result.settlements = settlements
@@ -108,18 +124,37 @@ func _configure_camera() -> void:
 	var size: Vector2 = _bake["size"]
 	rig.pan_limit = size * 0.5
 	rig.max_ground_height = float(_bake["height_max"])
-	# Keep the full valley comfortably in frame without letting the camera pull
-	# so far back that trees and route overlays become disconnected-looking
-	# specks against the background. The heightfield is 960x720 world units.
-	rig.zoom_min = 180.0
-	rig.zoom_max = 900.0
-	rig.zoom_step = 40.0
-	rig.pivot_height = 520.0
-	_camera.far = 6000.0
-	_camera.size = 560.0
-	rig._current_tilt = 65.0
+	rig.zoom_min = 80.0
+	rig.zoom_max = size.x * 1.3
+	rig.pan_speed = 12.0
+	# High and far enough back that hills and the near edge are never clipped.
+	rig.pivot_height = maxf(float(_bake["height_max"]) * 1.5, size.x * 0.75)
+	_camera.far = rig.pivot_height * 6.0
+	_camera.size = size.x * 0.6
+	var sun: DirectionalLight3D = $Sun
+	sun.directional_shadow_max_distance = rig.pivot_height * 2.0
+	rig._current_tilt = 60.0
 	rig._apply_tilt()
-	rig.center_on(Vector3.ZERO)
+	# Open on the settled ground rather than the middle of the map.
+	var middle := Vector2.ZERO
+	for settlement_id in _economy.towns:
+		var site: Vector3 = map_definition.settlements[settlement_id]["site"]
+		middle += Vector2(site.x, site.z) / float(_economy.towns.size())
+	rig.center_on(Vector3(middle.x, 0.0, middle.y))
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	# Over a 5 km map, wheel steps, labels and markers have to follow the zoom.
+	$RTSCamera.zoom_step = maxf(_camera.size * 0.12, 10.0)
+	for child in get_children():
+		if child is Label3D:
+			child.pixel_size = _camera.size * 0.0004
+	for marker in _settlement_markers.values():
+		var node := marker as MeshInstance3D
+		node.visible = _camera.size >= 900.0 or node.get_meta("settlement_id") == _selected_settlement_id
+
+func _selection_radius() -> float:
+	return maxf(100.0, _camera.size * 0.03)
 
 func _build_landscape() -> void:
 	if _baked_world == null:
@@ -148,10 +183,31 @@ func _build_settlements() -> void:
 		var center: Vector3 = spec["site"]
 		center.y = get_valley_ground_height(Vector2(center.x, center.z))
 		settlement_cluster_positions[settlement_id] = Vector2(center.x, center.z)
-		var marker := _add_cylinder("SettlementMarker%d" % settlement_id, center + Vector3(0.0, 0.22, 0.0), 3.2, 0.22, spec["accent"])
+		if not _economy.towns.has(settlement_id):
+			_add_expansion_site(settlement_id, center, spec)
+			continue
+		var marker := _add_cylinder("SettlementMarker%d" % settlement_id, center + Vector3(0.0, 0.22, 0.0), 25.0, 0.22, spec["accent"])
 		marker.set_meta("settlement_id", settlement_id)
 		_settlement_markers[settlement_id] = marker
-		_add_label(settlement_id, center + Vector3(0.0, 18.0, 0.0))
+		_add_label(settlement_id, center + Vector3(0.0, 40.0, 0.0))
+
+func _add_expansion_site(settlement_id: int, center: Vector3, spec: Dictionary) -> void:
+	_add_cylinder("ExpansionSite%d" % settlement_id, center + Vector3(0.0, 0.2, 0.0), 14.0, 0.2, Color("b9b29a"))
+	var label := Label3D.new()
+	label.name = "ExpansionLabel%d" % settlement_id
+	label.text = "Unsettled %s site" % spec["kind"]
+	label.position = center + Vector3(0.0, 30.0, 0.0)
+	label.font_size = 36
+	label.outline_size = 8
+	label.modulate = Color(0.86, 0.84, 0.76)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	add_child(label)
+
+func _add_label(settlement_id: int, position: Vector3) -> void:
+	super._add_label(settlement_id, position)
+	# Hills must not hide a town's name.
+	(get_node("Label%d" % settlement_id) as Label3D).no_depth_test = true
 
 func get_valley_ground_height(point: Vector2) -> float:
 	return Bake.height_at(_bake, point) if not _bake.is_empty() else 0.0

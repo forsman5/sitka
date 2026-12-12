@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oe25ci6c7cu6"
-path="res://.godot/imported/heights.exr-0739355d7163f4dc04b9302e59512c4a.ctex"
+uid="uid://b6itkk5rdalip"
+path="res://.godot/imported/colors.png-4b8d3938832d716bd68f81b764409892.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://data/valley_bakes/river_valley_1/heights.exr"
-dest_files=["res://.godot/imported/heights.exr-0739355d7163f4dc04b9302e59512c4a.ctex"]
+source_file="res://data/valley_bakes/coast_6/colors.png"
+dest_files=["res://.godot/imported/colors.png-4b8d3938832d716bd68f81b764409892.ctex"]
 
 [params]
 
