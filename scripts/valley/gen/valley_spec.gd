@@ -36,7 +36,7 @@ static func preset(landscape_name: String, seed_value: int) -> RefCounted:
 		"coast":
 			spec.main_river = true
 			spec.tributaries = 1
-			spec.settlements = [_s("town"), _s("port"), _s("fishing", 2, true), _s("pasture"), _s("woodland"), _s("farm", 1, true)]
+			spec.settlements = [_s("town"), _s("port"), _s("fishing", 2, true), _s("ore"), _s("pasture"), _s("woodland"), _s("farm", 1, true)]
 		"island":
 			spec.main_river = false
 			spec.tributaries = 0

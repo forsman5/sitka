@@ -138,7 +138,7 @@ vertex tints and contact sheets; `valley_gen_view.gd` is the scene.
 
 - The whole chain runs for three landscapes and emits a normal
   `ValleyMapDefinition`, so existing geometry validation applies unchanged.
-- On seeds 1-8: river valley 6/8 pass, coast 7/8, two-island archipelago 3/8, with every archipelago seed linked by a sea route. The rejects are
+- On seeds 1-8: river valley 6/8 pass, coast 5/8, two-island archipelago 3/8, with every archipelago seed linked by a sea route. The rejects are
   informative (no valid port site, roads climbing walls).
 - Settlements sit on graded pads, so a household town view could be placed on
   one with `(x, height(x, y), y)` as the town layout doc describes.
