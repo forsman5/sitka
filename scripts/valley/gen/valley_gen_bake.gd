@@ -430,8 +430,9 @@ static func _scale_points(points: Array, s: float) -> Array:
 ## Writes the bake as plain files into `dir`: spec.json, bake.json (settings,
 ## sites, buildings, stats), heights.bin (float32) and heights.exr (a heightmap
 ## image for tooling), colors.png, trees.bin (float32 x,z,yaw,scale,kind) and
-## map.tres (the scaled ValleyMapDefinition). Returns an error string, empty on success.
-static func save(bake: Dictionary, dir: String) -> String:
+## map.tres (the scaled ValleyMapDefinition). The game does not read the .exr, so
+## `with_exr` can drop it. Returns an error string, empty on success.
+static func save(bake: Dictionary, dir: String, with_exr := true) -> String:
 	var made := DirAccess.make_dir_recursive_absolute(dir)
 	if made != OK:
 		return "Could not create %s (%s)" % [dir, error_string(made)]
@@ -455,12 +456,13 @@ static func save(bake: Dictionary, dir: String) -> String:
 			return "Could not write %s/%s" % [dir, name]
 		file.store_buffer(files[name])
 		file.close()
-	var height_image := Image.create_from_data(w, h, false, Image.FORMAT_RF, (bake["heights"] as PackedFloat32Array).to_byte_array())
 	var errors: Array[int] = [
-		height_image.save_exr("%s/heights.exr" % dir, true),
 		(bake["colors"] as Image).save_png("%s/colors.png" % dir),
 		ResourceSaver.save(bake["map"], "%s/map.tres" % dir),
 	]
+	if with_exr:
+		var height_image := Image.create_from_data(w, h, false, Image.FORMAT_RF, (bake["heights"] as PackedFloat32Array).to_byte_array())
+		errors.append(height_image.save_exr("%s/heights.exr" % dir, true))
 	for code in errors:
 		if code != OK:
 			return "A bake file failed to save (%s)" % error_string(code)

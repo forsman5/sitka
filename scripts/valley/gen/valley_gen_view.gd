@@ -701,14 +701,20 @@ func _save_bake() -> void:
 		return
 	var name := "%s_%d" % [_spec.landscape, _spec.seed]
 	if OS.has_feature("web"):
+		# Each step blocks the page, so name it on screen before starting it.
+		_save_bake_button.disabled = true
+		await _announce("Saving (1 of 2): writing the bake files. The page will pause...")
 		var temp_dir := "%s/%s" % [USER_BAKE_DIR, name]
-		var failure := Bake.save(_bake, temp_dir)
+		var failure := Bake.save(_bake, temp_dir, false)
 		if failure != "":
 			_status.text = failure
+			_save_bake_button.disabled = false
 			return
+		await _announce("Saving (2 of 2): zipping for download...")
 		var bytes := _zip_dir(temp_dir, name, "user://%s_bake.zip" % name)
 		JavaScriptBridge.download_buffer(bytes, "%s_bake.zip" % name, "application/zip")
 		_status.text = "Downloading %s_bake.zip (check your browser's downloads)." % name
+		_save_bake_button.disabled = false
 		return
 	var last_error := ""
 	for base in [BAKE_DIR, USER_BAKE_DIR]:
@@ -718,6 +724,12 @@ func _save_bake() -> void:
 			_status.text = "Saved bake to %s" % ProjectSettings.globalize_path(dir)
 			return
 	_status.text = last_error
+
+## Coroutine: shows `text` and lets it reach the screen.
+func _announce(text: String) -> void:
+	_status.text = text
+	for i in 2:
+		await get_tree().process_frame
 
 func _zip_dir(dir: String, folder: String, zip_path: String) -> PackedByteArray:
 	var packer := ZIPPacker.new()
