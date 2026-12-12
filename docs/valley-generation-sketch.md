@@ -188,3 +188,4 @@ vertex tints and contact sheets; `valley_gen_view.gd` is the scene.
 
 - `sea_share` (0.1-0.6): rough fraction of the map that is sea; 0 leaves it to the seed.
 - `estuary_mouth_m`, `estuary_length_m`: the main river widens into a fjord this wide at the coast and this far inland. With a harbour on each bank, no road crosses it and sea routes link the two.
+- `roads`: hand-laid `{from, to, via}` roads (settlement names, `[x, z]` metre points) added to the generated ones; put two `via` points under 400 m apart on either side of a river to place a ford there.

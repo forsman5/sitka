@@ -80,7 +80,9 @@ static func run(result: Dictionary) -> Dictionary:
 			if window > 0.0 and terrain.bank_at(a.x, a.y) > Terrain.BANK + 1.0 and terrain.bank_at(b.x, b.y) > Terrain.BANK + 1.0:
 				worst_grade = maxf(worst_grade, absf(terrain.get_height(b.x, b.y) - terrain.get_height(a.x, a.y)) / window)
 		var straight := line[0].distance_to(line[line.size() - 1])
-		worst_detour = maxf(worst_detour, length / maxf(straight, 1.0))
+		# A hand-laid road goes where it was put, however far round that is.
+		if not road.get("hand_laid", false):
+			worst_detour = maxf(worst_detour, length / maxf(straight, 1.0))
 		lengths[Vector2i(road["a"], road["b"])] = length
 	checks.append(_check("road grade", worst_grade <= MAX_ROAD_GRADE, "worst %.2f (limit %.2f)" % [worst_grade, MAX_ROAD_GRADE]))
 	checks.append(_check("road detour", worst_detour <= MAX_DETOUR, "worst %.2fx (limit %.1fx)" % [worst_detour, MAX_DETOUR]))

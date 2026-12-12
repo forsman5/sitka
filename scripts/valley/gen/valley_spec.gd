@@ -38,6 +38,10 @@ var sea_share := 0.0
 ## meets the coast and this far inland (0 = a plain river mouth).
 var estuary_mouth_m := 0.0
 var estuary_length_m := 0.0
+## Hand-laid roads on top of the generated ones: {from, to, via}, with from/to
+## settlement names and via a list of [x, z] metres from the map centre that the
+## road passes through in order (e.g. either side of a wanted ford).
+var roads: Array = []
 
 static func preset(landscape_name: String, seed_value: int) -> RefCounted:
 	var spec: RefCounted = load("res://scripts/valley/gen/valley_spec.gd").new()
@@ -95,6 +99,17 @@ func validate() -> PackedStringArray:
 		errors.append("sea_share must be 0 or 0.1-0.6")
 	if estuary_mouth_m < 0.0 or estuary_length_m < 0.0 or estuary_mouth_m > 2000.0:
 		errors.append("estuary_mouth_m must be 0-2000 and estuary_length_m not negative")
+	var names := {}
+	for entry in settlements:
+		if entry is Dictionary and entry.has("name"):
+			names[entry["name"]] = true
+	for road in roads:
+		if not road is Dictionary or not names.has(road.get("from")) or not names.has(road.get("to")) or road.get("from") == road.get("to"):
+			errors.append("each road needs from and to naming two different settlements")
+			continue
+		var via: Variant = road.get("via", [])
+		if not via is Array or not via.all(func(p: Variant) -> bool: return p is Array and p.size() == 2):
+			errors.append("road via must be a list of [x, z] points")
 	if not SIDES.has(sea_side):
 		errors.append("sea_side must be one of north/south/east/west or empty")
 	if settlements.is_empty():
@@ -119,7 +134,7 @@ func to_dict() -> Dictionary:
 		"islands": islands, "sea_routes": sea_routes,
 		"relief": relief, "sea_side": sea_side, "settlements": settlements.duplicate(true),
 		"open_pasture_m": open_pasture_m, "sea_share": sea_share,
-		"estuary_mouth_m": estuary_mouth_m, "estuary_length_m": estuary_length_m,
+		"estuary_mouth_m": estuary_mouth_m, "estuary_length_m": estuary_length_m, "roads": roads,
 	}
 
 func to_json() -> String:
@@ -148,6 +163,11 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	spec.sea_share = float(data.get("sea_share", spec.sea_share))
 	spec.estuary_mouth_m = float(data.get("estuary_mouth_m", spec.estuary_mouth_m))
 	spec.estuary_length_m = float(data.get("estuary_length_m", spec.estuary_length_m))
+	var given_roads: Variant = data.get("roads", [])
+	if given_roads is Array:
+		spec.roads = given_roads
+	else:
+		spec.roads = [given_roads]
 	if data.has("settlements") and data["settlements"] is Array:
 		spec.settlements = (data["settlements"] as Array).duplicate(true)
 	return spec

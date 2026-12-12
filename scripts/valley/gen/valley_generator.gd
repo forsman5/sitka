@@ -40,7 +40,7 @@ static func generate(spec: Spec) -> Dictionary:
 		terrain.stamp_pad(site["pos"], site["grade"], site["height"])
 	terrain.finalize()
 
-	var roads := Roads.build(terrain, sites)
+	var roads := Roads.build(terrain, sites, spec.roads)
 	var water_routes: Array[Dictionary] = []
 	if spec.sea_routes:
 		water_routes = Sea.build(terrain, sites, roads)

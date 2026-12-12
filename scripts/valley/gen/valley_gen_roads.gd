@@ -9,11 +9,12 @@ const Ribbon = preload("res://scripts/valley/terrain_ribbon_builder.gd")
 const CELL := 5.0
 const SIMPLIFY := 2.0
 const WATER_WEIGHT := 12.0
+const STRAIGHT_CROSSING_M := 400.0
 const ROAD_WIDTH := 2.1
 
 ## Returns Array of {id, a, b, cost, points: Array} where points start and end
 ## with settlement references and the interior are fixed Vector3s.
-static func build(terrain: Terrain, sites: Array[Dictionary]) -> Array[Dictionary]:
+static func build(terrain: Terrain, sites: Array[Dictionary], hand_laid: Array = []) -> Array[Dictionary]:
 	var gw := int(Terrain.SIZE.x / CELL) + 1
 	var gh := int(Terrain.SIZE.y / CELL) + 1
 	var grid := AStarGrid2D.new()
@@ -86,6 +87,41 @@ static func build(terrain: Terrain, sites: Array[Dictionary]) -> Array[Dictionar
 				and not (split and banks[trade.x] != banks[trade.y]):
 			chosen.append(trade)
 
+	# Hand-laid roads replace any generated road between the same two places.
+	var laid := {}
+	for road in hand_laid:
+		var from := _named(sites, road["from"])
+		var to := _named(sites, road["to"])
+		if from < 0 or to < 0:
+			continue
+		var stops: Array[Vector2i] = [_cell(sites[from]["pos"], gw, gh)]
+		for p in road.get("via", []):
+			stops.append(_cell(Vector2(p[0], p[1]) / Terrain.METRES_PER_UNIT, gw, gh))
+		stops.append(_cell(sites[to]["pos"], gw, gh))
+		var path: Array[Vector2i] = [stops[0]]
+		var cost := 0.0
+		for s in range(1, stops.size()):
+			# Two via points close together are a chosen crossing: go straight,
+			# or the path search would wander off to a narrower spot.
+			var between_vias := s > 1 and s < stops.size() - 1
+			var straight := between_vias and _world(stops[s - 1]).distance_to(_world(stops[s])) * Terrain.METRES_PER_UNIT <= STRAIGHT_CROSSING_M
+			var leg: Array[Vector2i] = _straight(stops[s - 1], stops[s]) if straight else grid.get_id_path(stops[s - 1], stops[s])
+			if leg.is_empty():
+				path.clear()
+				break
+			for k in range(1, leg.size()):
+				cost += _world(leg[k]).distance_to(_world(leg[k - 1])) * weights[leg[k].y * gw + leg[k].x]
+				path.append(leg[k])
+		if path.is_empty():
+			continue
+		var key := Vector2i(from, to)
+		chosen.erase(key)
+		chosen.erase(Vector2i(to, from))
+		chosen.append(key)
+		paths[key] = path
+		costs[key] = cost
+		laid[key] = true
+
 	var roads: Array[Dictionary] = []
 	for e in chosen:
 		var a: Dictionary = sites[e.x]
@@ -98,7 +134,7 @@ static func build(terrain: Terrain, sites: Array[Dictionary]) -> Array[Dictionar
 		for k in range(1, simple.size() - 1):
 			points.append(Vector3(simple[k].x, 0.0, simple[k].y))
 		points.append({"settlement": b["id"]})
-		roads.append({"id": "road_%d_%d" % [a["id"], b["id"]], "a": a["id"], "b": b["id"], "cost": costs[e], "points": points})
+		roads.append({"id": "road_%d_%d" % [a["id"], b["id"]], "a": a["id"], "b": b["id"], "cost": costs[e], "points": points, "hand_laid": laid.has(e)})
 	return roads
 
 ## Adds a ford record for every pair of bank hits where a road crosses a river.
@@ -135,6 +171,19 @@ static func _find(parent: Array[int], i: int) -> int:
 		parent[i] = parent[parent[i]]
 		i = parent[i]
 	return i
+
+static func _straight(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [from]
+	var steps := maxi(absi(to.x - from.x), absi(to.y - from.y))
+	for k in range(1, steps + 1):
+		cells.append(Vector2i(Vector2(from).lerp(Vector2(to), float(k) / steps).round()))
+	return cells
+
+static func _named(sites: Array[Dictionary], site_name: String) -> int:
+	for i in sites.size():
+		if sites[i]["name"] == site_name:
+			return i
+	return -1
 
 static func _index_of(sites: Array[Dictionary], role: String) -> int:
 	for i in sites.size():
