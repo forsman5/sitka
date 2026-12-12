@@ -11,7 +11,7 @@ Godot 4.6.2 prototype repo holding several **experiments** that share one projec
 | Experiment | Main menu entry | Code | Status |
 |---|---|---|---|
 | **Household economy** (town simulator) | "Household Economy Simulation" | `scripts/sim/household_economy/`, `docs/household-*.md` | **Primary work vector.** Most active development. Name is pending a rename — don't bake it into new public names. |
-| **Single valley** (river valley, game view + sim) | "Single Valley Simulation", "Single Valley (Game View)" | `scripts/valley/`, `scripts/sim/simulation.gd`, `docs/river-valley-vertical-slice.md`, `docs/shared-valley-map.md` | Next integration target: villages in the valley backed by household-economy simulations. |
+| **Single valley** (river valley, game view + sim) | "Single Valley Simulation", "Single Valley (Baked Terrain)", "Single Valley (Original View)" | `scripts/valley/`, `scripts/sim/simulation.gd`, `docs/river-valley-vertical-slice.md`, `docs/shared-valley-map.md` | Next integration target: villages in the valley backed by household-economy simulations. |
 | **Large valleys / multivalley** | "Large Valleys Simulation" | `scripts/sim/data/multivalley_seed.gd`, `tools/generate_multivalley.py`, `docs/multivalley-scale-probe.md` | Scale probe, not a content requirement. |
 | **On foot** (sheep herding, dog) | "On Foot" | `scripts/on_foot/`, `docs/sheep-flocking-plan.md` | **Secondary.** Flocking accepted and merged; herding-dog brain is out of scope for now. |
 | **RTS city builder** | "Start Game" | `scripts/entities/`, `scripts/world/`, `scenes/world/` | Original prototype; kept playable, least active. Documented in the RTS sections below. |

@@ -1,0 +1,1330 @@
+{
+  "buildings": [
+    {
+      "model": "res://assets/models/buildings/building_castle_blue.gltf",
+      "pos": [
+        897.0,
+        452.0
+      ],
+      "site": 1,
+      "width": 13.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        913.338439941406,
+        453.317901611328
+      ],
+      "site": 1,
+      "width": 5.48538875579834,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        879.430908203125,
+        467.253112792969
+      ],
+      "site": 1,
+      "width": 5.02689790725708,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        904.765319824219,
+        425.098327636719
+      ],
+      "site": 1,
+      "width": 4.77163457870483,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        915.090942382813,
+        478.210357666016
+      ],
+      "site": 1,
+      "width": 4.71674776077271,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        863.682250976563,
+        440.722961425781
+      ],
+      "site": 1,
+      "width": 5.38895654678345,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        924.8623046875,
+        425.943023681641
+      ],
+      "site": 1,
+      "width": 4.75567531585693,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        887.402893066406,
+        491.718444824219
+      ],
+      "site": 1,
+      "width": 5.1781759262085,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        878.753967285156,
+        412.651489257813
+      ],
+      "site": 1,
+      "width": 4.63665151596069,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        941.878662109375,
+        460.741485595703
+      ],
+      "site": 1,
+      "width": 5.71776437759399,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        850.034973144531,
+        461.602081298828
+      ],
+      "site": 1,
+      "width": 5.84193420410156,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        912.958862304688,
+        404.575988769531
+      ],
+      "site": 1,
+      "width": 4.63676881790161,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        907.059875488281,
+        503.058380126953
+      ],
+      "site": 1,
+      "width": 5.81816339492798,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        856.142028808594,
+        416.757568359375
+      ],
+      "site": 1,
+      "width": 4.75591278076172,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        948.771911621094,
+        431.18505859375
+      ],
+      "site": 1,
+      "width": 4.75346565246582,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        864.234008789063,
+        499.341674804688
+      ],
+      "site": 1,
+      "width": 5.59459352493286,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        888.246643066406,
+        393.360137939453
+      ],
+      "site": 1,
+      "width": 5.27363204956055,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        943.434204101563,
+        491.481201171875
+      ],
+      "site": 1,
+      "width": 5.22780227661133,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        834.526123046875,
+        448.704132080078
+      ],
+      "site": 1,
+      "width": 5.8372802734375,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        939.820678710938,
+        404.265777587891
+      ],
+      "site": 1,
+      "width": 5.65786361694336,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        889.346923828125,
+        517.202209472656
+      ],
+      "site": 1,
+      "width": 5.27195978164673,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        845.07763671875,
+        409.442291259766
+      ],
+      "site": 1,
+      "width": 5.25726270675659,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        962.211853027344,
+        473.241271972656
+      ],
+      "site": 1,
+      "width": 5.07373332977295,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        839.611511230469,
+        492.081939697266
+      ],
+      "site": 1,
+      "width": 5.03129863739014,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        911.162414550781,
+        382.034210205078
+      ],
+      "site": 1,
+      "width": 4.77805471420288,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        921.709350585938,
+        520.4150390625
+      ],
+      "site": 1,
+      "width": 5.25619983673096,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        824.740844726563,
+        435.728118896484
+      ],
+      "site": 1,
+      "width": 5.99149703979492,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        961.28759765625,
+        412.656677246094
+      ],
+      "site": 1,
+      "width": 5.92097616195679,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        867.548889160156,
+        522.765258789063
+      ],
+      "site": 1,
+      "width": 5.97117567062378,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        883.227478027344,
+        375.322906494141
+      ],
+      "site": 1,
+      "width": 5.51541996002197,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        964.220275878906,
+        493.763122558594
+      ],
+      "site": 1,
+      "width": 5.22874212265015,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        822.863098144531,
+        482.980926513672
+      ],
+      "site": 1,
+      "width": 4.66344118118286,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        953.733459472656,
+        393.429443359375
+      ],
+      "site": 1,
+      "width": 5.32673454284668,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        904.591613769531,
+        534.367431640625
+      ],
+      "site": 1,
+      "width": 5.47308921813965,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        822.568481445313,
+        413.340454101563
+      ],
+      "site": 1,
+      "width": 5.69521188735962,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        980.58056640625,
+        436.467956542969
+      ],
+      "site": 1,
+      "width": 5.07217645645142,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        832.286315917969,
+        508.843780517578
+      ],
+      "site": 1,
+      "width": 5.95683193206787,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        910.955505371094,
+        365.882537841797
+      ],
+      "site": 1,
+      "width": 5.97815322875977,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        965.098205566406,
+        508.260925292969
+      ],
+      "site": 1,
+      "width": 5.42087078094482,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        810.910583496094,
+        427.859771728516
+      ],
+      "site": 1,
+      "width": 4.88308191299438,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        974.401489257813,
+        405.155181884766
+      ],
+      "site": 1,
+      "width": 5.37288904190063,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_tavern_blue.gltf",
+      "pos": [
+        1136.0,
+        -1256.0
+      ],
+      "site": 2,
+      "width": 8.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1152.38366699219,
+        -1258.16613769531
+      ],
+      "site": 2,
+      "width": 5.73814535140991,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1117.31860351563,
+        -1241.74328613281
+      ],
+      "site": 2,
+      "width": 4.64446306228638,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1141.25793457031,
+        -1283.80871582031
+      ],
+      "site": 2,
+      "width": 5.16942071914673,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1156.54370117188,
+        -1231.19958496094
+      ],
+      "site": 2,
+      "width": 5.90978717803955,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1102.20666503906,
+        -1267.12939453125
+      ],
+      "site": 2,
+      "width": 4.6503758430481,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1165.8203125,
+        -1280.50158691406
+      ],
+      "site": 2,
+      "width": 4.6466760635376,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1129.0126953125,
+        -1215.24719238281
+      ],
+      "site": 2,
+      "width": 5.03623485565186,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1112.0009765625,
+        -1292.75366210938
+      ],
+      "site": 2,
+      "width": 5.91346979141235,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1179.80541992188,
+        -1241.07592773438
+      ],
+      "site": 2,
+      "width": 5.91460561752319,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1093.203125,
+        -1233.13037109375
+      ],
+      "site": 2,
+      "width": 5.63538360595703,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1156.03002929688,
+        -1302.52648925781
+      ],
+      "site": 2,
+      "width": 5.28021049499512,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1086.5712890625,
+        -1279.26794433594
+      ],
+      "site": 2,
+      "width": 5.87401390075684,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1189.59521484375,
+        -1273.88317871094
+      ],
+      "site": 2,
+      "width": 4.61149311065674,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1097.09838867188,
+        -1212.57629394531
+      ],
+      "site": 2,
+      "width": 5.31329774856567,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1126.02844238281,
+        -1315.20629882813
+      ],
+      "site": 2,
+      "width": 5.17588901519775,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1189.49987792969,
+        -1225.21606445313
+      ],
+      "site": 2,
+      "width": 5.00645923614502,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1072.91235351563,
+        -1250.15075683594
+      ],
+      "site": 2,
+      "width": 5.36586475372314,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1181.56274414063,
+        -1302.28210449219
+      ],
+      "site": 2,
+      "width": 5.88382482528687,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1085.32397460938,
+        -1301.33935546875
+      ],
+      "site": 2,
+      "width": 5.01508808135986,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1204.41235351563,
+        -1243.935546875
+      ],
+      "site": 2,
+      "width": 5.62269020080566,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1075.86584472656,
+        -1218.43286132813
+      ],
+      "site": 2,
+      "width": 5.28723526000977,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1140.67077636719,
+        -1328.15783691406
+      ],
+      "site": 2,
+      "width": 5.04173898696899,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_mine_blue.gltf",
+      "pos": [
+        -20.0,
+        -1750.0
+      ],
+      "site": 3,
+      "width": 8.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        -4.44052124023438,
+        -1750.65393066406
+      ],
+      "site": 3,
+      "width": 4.74381303787231,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        -35.9971008300781,
+        -1735.11767578125
+      ],
+      "site": 3,
+      "width": 4.8579797744751,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        -21.9571723937988,
+        -1776.09704589844
+      ],
+      "site": 3,
+      "width": 5.64194822311401,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        -1.61248016357422,
+        -1726.69860839844
+      ],
+      "site": 3,
+      "width": 4.76916885375977,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        -52.7177810668945,
+        -1750.34912109375
+      ],
+      "site": 3,
+      "width": 5.85014772415161,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        7.42973709106445,
+        -1772.43188476563
+      ],
+      "site": 3,
+      "width": 5.94828414916992,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        -32.6108245849609,
+        -1714.24780273438
+      ],
+      "site": 3,
+      "width": 5.98269081115723,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        -35.4127807617188,
+        -1787.13220214844
+      ],
+      "site": 3,
+      "width": 5.49400568008423,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        19.8883323669434,
+        -1735.77685546875
+      ],
+      "site": 3,
+      "width": 4.78209161758423,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        -58.3219985961914,
+        -1727.63708496094
+      ],
+      "site": 3,
+      "width": 5.6369423866272,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        -5.27592849731445,
+        -1793.88305664063
+      ],
+      "site": 3,
+      "width": 5.89543390274048,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        -1.56335639953613,
+        -1705.556640625
+      ],
+      "site": 3,
+      "width": 4.97084188461304,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_tavern_blue.gltf",
+      "pos": [
+        280.0,
+        -1000.0
+      ],
+      "site": 4,
+      "width": 8.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        296.078704833984,
+        -1003.18688964844
+      ],
+      "site": 4,
+      "width": 5.85365962982178,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        264.353118896484,
+        -982.780639648438
+      ],
+      "site": 4,
+      "width": 4.6307110786438,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        284.851287841797,
+        -1027.57653808594
+      ],
+      "site": 4,
+      "width": 5.05644178390503,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        300.727691650391,
+        -975.820922851563
+      ],
+      "site": 4,
+      "width": 5.39817523956299,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        245.698928833008,
+        -1007.78967285156
+      ],
+      "site": 4,
+      "width": 4.72871971130371,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        314.617279052734,
+        -1016.02862548828
+      ],
+      "site": 4,
+      "width": 4.63842344284058,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        261.992584228516,
+        -963.320373535156
+      ],
+      "site": 4,
+      "width": 4.63236427307129,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        254.975891113281,
+        -1035.42626953125
+      ],
+      "site": 4,
+      "width": 4.93086528778076,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        322.04296875,
+        -982.030639648438
+      ],
+      "site": 4,
+      "width": 4.78012609481812,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        234.121826171875,
+        -986.103759765625
+      ],
+      "site": 4,
+      "width": 5.53340625762939,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_tavern_blue.gltf",
+      "pos": [
+        30.0,
+        500.0
+      ],
+      "site": 5,
+      "width": 8.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        46.3447341918945,
+        501.237091064453
+      ],
+      "site": 5,
+      "width": 5.54675769805908,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        14.017674446106,
+        516.908508300781
+      ],
+      "site": 5,
+      "width": 5.5759539604187,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        31.109992980957,
+        472.022003173828
+      ],
+      "site": 5,
+      "width": 5.88846206665039,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        44.334171295166,
+        528.439331054688
+      ],
+      "site": 5,
+      "width": 5.48202896118164,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        -3.29208755493164,
+        488.647491455078
+      ],
+      "site": 5,
+      "width": 5.66158390045166,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        60.4762153625488,
+        477.055023193359
+      ],
+      "site": 5,
+      "width": 4.96776008605957,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        12.7490520477295,
+        537.041381835938
+      ],
+      "site": 5,
+      "width": 5.72094202041626,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        15.0127611160278,
+        459.298583984375
+      ],
+      "site": 5,
+      "width": 5.71903324127197,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        69.627326965332,
+        522.807556152344
+      ],
+      "site": 5,
+      "width": 5.47809791564941,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        -14.774356842041,
+        517.122192382813
+      ],
+      "site": 5,
+      "width": 4.94238376617432,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_tavern_blue.gltf",
+      "pos": [
+        1127.0,
+        1946.0
+      ],
+      "site": 6,
+      "width": 8.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1142.40368652344,
+        1944.41259765625
+      ],
+      "site": 6,
+      "width": 5.41624164581299,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1109.76745605469,
+        1959.18322753906
+      ],
+      "site": 6,
+      "width": 5.36408996582031,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1130.82629394531,
+        1920.30969238281
+      ],
+      "site": 6,
+      "width": 5.56235837936401,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1142.1865234375,
+        1971.23229980469
+      ],
+      "site": 6,
+      "width": 5.93926239013672,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1094.54516601563,
+        1945.75061035156
+      ],
+      "site": 6,
+      "width": 4.82551240921021,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1154.72583007813,
+        1924.40661621094
+      ],
+      "site": 6,
+      "width": 5.65840721130371,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1115.65063476563,
+        1981.84008789063
+      ],
+      "site": 6,
+      "width": 5.67866992950439,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1113.5693359375,
+        1908.46728515625
+      ],
+      "site": 6,
+      "width": 5.79388523101807,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1165.60327148438,
+        1962.51025390625
+      ],
+      "site": 6,
+      "width": 5.2886757850647,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_tavern_blue.gltf",
+      "pos": [
+        1005.0,
+        1348.0
+      ],
+      "site": 7,
+      "width": 8.0,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1020.56048583984,
+        1348.62915039063
+      ],
+      "site": 7,
+      "width": 4.92037010192871,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        991.854675292969,
+        1365.45251464844
+      ],
+      "site": 7,
+      "width": 5.99074745178223,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1002.19708251953,
+        1321.98022460938
+      ],
+      "site": 7,
+      "width": 5.37534236907959,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1018.82250976563,
+        1374.26770019531
+      ],
+      "site": 7,
+      "width": 5.04382753372192,
+      "yaw": -180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        973.075744628906,
+        1340.82946777344
+      ],
+      "site": 7,
+      "width": 5.20341539382935,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1037.32983398438,
+        1333.49633789063
+      ],
+      "site": 7,
+      "width": 5.95300340652466,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        996.192993164063,
+        1384.8740234375
+      ],
+      "site": 7,
+      "width": 5.447434425354,
+      "yaw": 180.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        982.067077636719,
+        1314.97827148438
+      ],
+      "site": 7,
+      "width": 5.85932636260986,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1042.80310058594,
+        1367.08679199219
+      ],
+      "site": 7,
+      "width": 4.66226816177368,
+      "yaw": -90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        965.882385253906,
+        1368.94006347656
+      ],
+      "site": 7,
+      "width": 4.60231113433838,
+      "yaw": 90.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_A_blue.gltf",
+      "pos": [
+        1023.21398925781,
+        1305.44677734375
+      ],
+      "site": 7,
+      "width": 5.73002958297729,
+      "yaw": 0.0
+    },
+    {
+      "model": "res://assets/models/buildings/building_home_B_blue.gltf",
+      "pos": [
+        1010.13293457031,
+        1395.84106445313
+      ],
+      "site": 7,
+      "width": 5.85023736953735,
+      "yaw": -180.0
+    }
+  ],
+  "format": 1,
+  "h": 1001,
+  "has_sea": true,
+  "height_max": 242.428451538086,
+  "height_scale": 6.0,
+  "scale": 15.625,
+  "sites": [
+    {
+      "accent": "d6b45cff",
+      "height": 15.9316120091862,
+      "id": 1,
+      "name": "Quarn",
+      "pad": 168.0,
+      "pos": [
+        897.0,
+        452.0
+      ],
+      "role": "town"
+    },
+    {
+      "accent": "739fc1ff",
+      "height": 2.4,
+      "id": 2,
+      "name": "Oxley",
+      "pad": 132.0,
+      "pos": [
+        1136.0,
+        -1256.0
+      ],
+      "role": "port"
+    },
+    {
+      "accent": "a66a4aff",
+      "height": 61.0682378697423,
+      "id": 3,
+      "name": "Garrow",
+      "pad": 84.0,
+      "pos": [
+        -20.0,
+        -1750.0
+      ],
+      "role": "ore"
+    },
+    {
+      "accent": "547a45ff",
+      "height": 2.71766204398207,
+      "id": 4,
+      "name": "Hollin",
+      "pad": 84.0,
+      "pos": [
+        280.0,
+        -1000.0
+      ],
+      "role": "woodland"
+    },
+    {
+      "accent": "a7c884ff",
+      "height": 32.6107386182452,
+      "id": 5,
+      "name": "Marrow",
+      "pad": 84.0,
+      "pos": [
+        30.0,
+        500.0
+      ],
+      "role": "pasture"
+    },
+    {
+      "accent": "5fa8a0ff",
+      "height": 2.4,
+      "id": 6,
+      "name": "Eastwick",
+      "pad": 72.0,
+      "pos": [
+        1127.0,
+        1946.0
+      ],
+      "role": "fishing"
+    },
+    {
+      "accent": "c9b458ff",
+      "height": 2.62926127615589,
+      "id": 7,
+      "name": "Yarrow",
+      "pad": 84.0,
+      "pos": [
+        1005.0,
+        1348.0
+      ],
+      "role": "farm"
+    }
+  ],
+  "size": [
+    5000.0,
+    5000.0
+  ],
+  "stats": {
+    "buildings": 122,
+    "cells": 1002001,
+    "erosion": 24,
+    "map_errors": 0,
+    "ms": 18577,
+    "trees": 116843
+  },
+  "step": 5.0,
+  "w": 1001
+}
