@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"step": 5.0,
 	"height_scale": 6.0,
 	"erosion": 24,
-	"tree_spacing": 8.0,
+	"tree_spacing": 6.0,
 }
 const BED_DEPTH := 3.0
 ## A pad blends back into the hillside over this many pad radii.
@@ -267,7 +267,7 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 				continue
 			var high_ground := heights[idx] / height_max > 0.45
 			var kind := 1.0 if (high_ground and kind_roll < 0.75) or kind_roll < 0.25 else 0.0
-			trees.append_array([pw.x, pw.y, yaw, lerpf(3.6, 6.2, scale_roll), kind])
+			trees.append_array([pw.x, pw.y, yaw, _tree_scale(scale_roll), kind])
 		await _tick(0.6 + 0.15 * float(cz) / float(rows_count), "Planting trees (%d so far)" % (trees.size() / 5))
 		if cancelled:
 			return {}
@@ -348,12 +348,21 @@ static func _slope(heights: PackedFloat32Array, w: int, h: int, i: int, j: int, 
 	var dz := (heights[z1 * w + i] - heights[z0 * w + i]) / (float(z1 - z0) * step)
 	return sqrt(dx * dx + dz * dz)
 
+## Model scale for a tree of random age: a quarter young, most grown, a few old
+## giants. The model is about 1.2 units tall, so grown trees stand around 12 m.
+static func _tree_scale(roll: float) -> float:
+	if roll < 0.25:
+		return lerpf(4.5, 7.5, roll / 0.25)
+	if roll < 0.85:
+		return lerpf(8.5, 11.5, (roll - 0.25) / 0.6)
+	return lerpf(12.0, 15.0, (roll - 0.85) / 0.15)
+
 ## Chance (0-1) that a tree stands here: lusher near water, patchy, thinning with
 ## altitude and steepness, boosted around woodland settlements.
 static func _density(bank_w: float, slope: float, height: float, height_max: float, patch_noise: float, boost: float) -> float:
 	if bank_w < 2.0:
 		return 0.0
-	var f := 0.22 + 0.5 * exp(-maxf(bank_w, 0.0) / 200.0) + 0.38 * patch_noise + boost
+	var f := 0.32 + 0.5 * exp(-maxf(bank_w, 0.0) / 200.0) + 0.38 * patch_noise + boost
 	f *= (1.0 - smoothstep(0.6, 0.95, height / height_max)) * (1.0 - smoothstep(0.45, 0.8, slope))
 	return clampf(f, 0.0, 1.0)
 
