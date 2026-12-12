@@ -9,12 +9,12 @@
   "sea_side": "",
   "open_pasture_m": 2200,
   "settlements": [
-    {"role": "town", "count": 1, "optional": false, "at_m": [-57, -1303], "name": "Garrow", "harbour": true},
-    {"role": "farm", "count": 1, "optional": false, "at_m": [-383, 452], "name": "Penrith"},
-    {"role": "fishing", "count": 1, "optional": false, "at_m": [-270, -350], "name": "Kestle"},
-    {"role": "fishing", "count": 1, "optional": false, "at_m": [-300, 1150], "name": "Yarrow"},
+    {"role": "port", "count": 1, "optional": false, "at_m": [-144, -1256], "name": "Oxley"},
+    {"role": "town", "count": 1, "optional": false, "at_m": [-383, 452], "name": "Quarn"},
+    {"role": "farm", "count": 1, "optional": false, "at_m": [-275, 1348], "name": "Yarrow"},
+    {"role": "fishing", "count": 1, "optional": false, "at_m": [-153, 1946], "name": "Eastwick"},
     {"role": "woodland", "count": 1, "optional": false, "at_m": [-1000, -1000], "name": "Hollin"},
-    {"role": "ore", "count": 1, "optional": false, "at_m": [-1300, -1750], "name": "Oxley"},
-    {"role": "pasture", "count": 1, "optional": false, "at_m": [-1250, 500], "name": "Eastwick"}
+    {"role": "ore", "count": 1, "optional": false, "at_m": [-1300, -1750], "name": "Garrow"},
+    {"role": "pasture", "count": 1, "optional": false, "at_m": [-1250, 500], "name": "Marrow"}
   ]
 }
