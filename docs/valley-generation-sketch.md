@@ -49,7 +49,7 @@ reviewable, approved record (the format for the ~50 reviewed places).
 To hand place a settlement, give its entry (count 1) `"at_m": [x, z]` in baked
 metres from the map centre (+z is south), plus an optional `"name"`;
 `"harbour": true` makes a town its own port. `"open_pasture_m"` keeps that radius
-round the town as open grazing in the bake. `data/valley_specs/coast_6_compact.json`
+round the town as open grazing in the bake. `data/valley_specs/coast_6_fjord.json`
 is an example.
 
 `ValleySpec.preset(landscape, seed)` gives each landscape's default roster;
@@ -117,7 +117,8 @@ if parsed["spec"] != null:
     var result := ValleyGeneratorScript.generate(parsed["spec"])  # terrain, sites, map, report
 ```
 
-An example is checked in at `data/valley_specs/coast_3.json`. Generation is
+The "Load a saved spec" picker lists every JSON file there; commit a saved file to share it. Checked in:
+`coast_3.json` and `coast_6_fjord.json`. Generation is
 deterministic for a given spec and code version, but it is *not* frozen: a
 generator change can alter an old spec's output. Baking the approved result
 (heightmap plus the emitted `ValleyMapDefinition`) is the follow-up for

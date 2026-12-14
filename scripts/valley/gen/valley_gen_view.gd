@@ -50,6 +50,8 @@ var _sun: DirectionalLight3D
 
 var _landscape_box: OptionButton
 var _seed_box: LineEdit
+var _saved_box: OptionButton
+var _loaded_json := ""
 var _river_check: CheckBox
 var _tribs_box: SpinBox
 var _islands_box: SpinBox
@@ -92,6 +94,12 @@ func _build_ui() -> void:
 	title.text = "Valley generator (dev tool)"
 	title.add_theme_font_size_override("font_size", 18)
 	side.add_child(title)
+
+	_saved_box = OptionButton.new()
+	_saved_box.tooltip_text = "Specs in data/valley_specs; Save spec adds to them on desktop."
+	_saved_box.item_selected.connect(_on_saved_selected)
+	side.add_child(_saved_box)
+	_refresh_saved_specs()
 
 	_landscape_box = OptionButton.new()
 	for name in Spec.LANDSCAPES:
@@ -390,6 +398,36 @@ func _sync_controls() -> void:
 	_relief_slider.set_value_no_signal(_spec.relief)
 	_relief_label.text = "relief %.1f" % _spec.relief
 	_spec_text.text = _spec.to_json()
+	# The picker only names a saved spec while it is what is on screen.
+	if _spec_text.text != _loaded_json:
+		_saved_box.select(0)
+
+## Lists the checked-in specs, then any saved locally by an exported build.
+func _refresh_saved_specs() -> void:
+	_saved_box.clear()
+	_saved_box.add_item("Load a saved spec...")
+	for dir in [SPEC_DIR, USER_SPEC_DIR]:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		var files := Array(DirAccess.get_files_at(dir))
+		files.sort()
+		for file_name: String in files:
+			if file_name.ends_with(".json"):
+				_saved_box.add_item(file_name.get_basename() + (" (local)" if dir == USER_SPEC_DIR else ""))
+				_saved_box.set_item_metadata(_saved_box.item_count - 1, "%s/%s" % [dir, file_name])
+
+func _on_saved_selected(index: int) -> void:
+	if index == 0:
+		return
+	var path: String = _saved_box.get_item_metadata(index)
+	var parsed := Spec.from_json(FileAccess.get_file_as_string(path))
+	if parsed["spec"] == null:
+		_status.text = "Could not load %s: %s" % [path.get_file(), ", ".join(parsed["errors"])]
+		_saved_box.select(0)
+		return
+	_spec = parsed["spec"]
+	_loaded_json = _spec.to_json()
+	_generate()
 
 func _apply_spec_text() -> void:
 	var parsed := Spec.from_json(_spec_text.text)
@@ -417,6 +455,7 @@ func _save_spec() -> void:
 		if file != null:
 			file.store_string(_spec.to_json() + "\n")
 			file.close()
+			_refresh_saved_specs()
 			_status.text = "Saved %s" % ProjectSettings.globalize_path("%s/%s" % [dir, file_name])
 			return
 	_status.text = "Could not save the spec; use Copy spec instead."
