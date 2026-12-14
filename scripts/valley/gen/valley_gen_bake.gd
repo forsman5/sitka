@@ -223,10 +223,8 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 	var trees := PackedFloat32Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(spec.seed) * 131 + 17
-	var road_cells := {}
-	for road_id in map.roads:
-		for p in Generator.road_samples(map, road_id, 3.0):
-			road_cells[Vector2i(floori(p.x / 4.0), floori(p.y / 4.0))] = true
+	# Trees grow wherever the land allows. Villages and roads clear them when the
+	# valley is loaded (ValleyWorldState), so they can move without a new bake.
 	var spacing: float = opts["tree_spacing"]
 	var columns := int(size_w.x / spacing)
 	var rows_count := int(size_w.y / spacing)
@@ -241,20 +239,6 @@ func run(result: Dictionary, tree: SceneTree, progress: Callable, options := {})
 			var scale_roll := rng.randf()
 			var yaw := rng.randf() * TAU
 			if flags[idx] == 1 or bank[idx] < 3.0:
-				continue
-			var blocked := false
-			for k in sites.size():
-				if pw.distance_to(sites[k]["pos"]) < float(sites[k]["pad"]) * 0.95:
-					blocked = true
-					break
-			if blocked:
-				continue
-			var road_key := Vector2i(floori(pw.x / 4.0), floori(pw.y / 4.0))
-			for dz in range(-1, 2):
-				for dx in range(-1, 2):
-					if road_cells.has(road_key + Vector2i(dx, dz)):
-						blocked = true
-			if blocked:
 				continue
 			var slope := _slope(heights, w, h, gi, gj, step)
 			var density := _density(bank[idx], slope, heights[idx], height_max, forest.get_noise_2d(pw.x, pw.y), _boost(pw, sites, woodland_sites))

@@ -68,13 +68,14 @@ func _run() -> void:
 		print("FAIL: the baked scene is nearly empty")
 		failures += 1
 	else:
-		# Every baked tree must reach a MultiMesh (one per mesh part, so >= trees).
-		var planted := 0
-		for child in world.get_children():
-			if child is MultiMeshInstance3D and child.name.begins_with("Trees"):
-				planted += (child as MultiMeshInstance3D).multimesh.instance_count
-		if planted < int(data["stats"]["trees"]):
-			print("FAIL: only %d of %d trees reached the scene" % [planted, data["stats"]["trees"]])
+		# Every tree off made ground must be planted, and none on it.
+		var view := world.get_node("World")
+		var trees: PackedFloat32Array = data["trees"]
+		var standing := 0
+		for i in range(0, trees.size(), 5):
+			standing += int(not view.state.is_cleared(Vector2(trees[i], trees[i + 1])))
+		if view.tree_count() != standing or standing >= trees.size() / 5:
+			print("FAIL: %d trees planted, %d off made ground, %d baked" % [view.tree_count(), standing, trees.size() / 5])
 			failures += 1
 		root.add_child(world)
 		world.queue_free()
