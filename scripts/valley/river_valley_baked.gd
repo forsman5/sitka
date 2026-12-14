@@ -6,6 +6,7 @@ extends "res://scripts/valley/river_valley.gd"
 
 const Bake = preload("res://scripts/valley/valley_bake_data.gd")
 const BakeScene = preload("res://scripts/valley/baked_valley_renderer.gd")
+const WorldState = preload("res://scripts/valley/world/valley_world_state.gd")
 
 const BAKE_DIR := "res://data/valley_bakes/coast_6"
 const ROLE_TO_SETTLEMENT_ID := {
@@ -18,6 +19,10 @@ const ROLE_TO_SETTLEMENT_ID := {
 ## Generated sites without an economy (spare villages) keep ids from here up.
 ## They are ground for later settlement: no town, buildings or selection.
 const EXPANSION_ID_BASE := 100
+
+## Buildings, roads and cleared ground as they are now. The economy changes the
+## valley through this; the frozen bake is never written to.
+var world_state: WorldState
 
 var _bake: Dictionary = {}
 var _baked_world: Node3D
@@ -39,7 +44,9 @@ func _ready() -> void:
 	_bake_status.add_theme_font_size_override("font_size", 18)
 	_valley_canvas.add_child(_bake_status)
 	var builder := BakeScene.new()
-	_baked_world = await builder.build(_settled_bake(), get_tree(), Callable(self, "_update_bake_status"), 0.78, self)
+	var start := _settled_bake()
+	world_state = WorldState.from_bake(start)
+	_baked_world = await builder.build(start, get_tree(), Callable(self, "_update_bake_status"), 0.78, self, world_state)
 	if _baked_world == null:
 		push_error("Could not build the approved valley bake scene")
 		_show_bake_error("Could not build the approved valley terrain.")
