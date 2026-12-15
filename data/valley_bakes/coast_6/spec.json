@@ -1,0 +1,110 @@
+{
+  "estuary_length_m": 2200.0,
+  "estuary_mouth_m": 1100.0,
+  "islands": 1,
+  "landscape": "coast",
+  "main_river": true,
+  "open_pasture_m": 2200.0,
+  "relief": 1.0,
+  "roads": [
+    {
+      "from": "Marrow",
+      "to": "Hollin",
+      "via": [
+        [
+          -780.0,
+          -250.0
+        ],
+        [
+          -1030.0,
+          -250.0
+        ],
+        [
+          -1100.0,
+          -880.0
+        ],
+        [
+          -1100.0,
+          -1170.0
+        ]
+      ]
+    }
+  ],
+  "sea_routes": true,
+  "sea_share": 0.25,
+  "sea_side": "",
+  "seed": 6,
+  "settlements": [
+    {
+      "at_m": [
+        1136.0,
+        -1256.0
+      ],
+      "count": 1.0,
+      "name": "Oxley",
+      "optional": false,
+      "role": "port"
+    },
+    {
+      "at_m": [
+        897.0,
+        452.0
+      ],
+      "count": 1.0,
+      "name": "Quarn",
+      "optional": false,
+      "role": "town"
+    },
+    {
+      "at_m": [
+        1005.0,
+        1348.0
+      ],
+      "count": 1.0,
+      "name": "Yarrow",
+      "optional": false,
+      "role": "farm"
+    },
+    {
+      "at_m": [
+        1127.0,
+        1946.0
+      ],
+      "count": 1.0,
+      "name": "Eastwick",
+      "optional": false,
+      "role": "fishing"
+    },
+    {
+      "at_m": [
+        280.0,
+        -1000.0
+      ],
+      "count": 1.0,
+      "name": "Hollin",
+      "optional": false,
+      "role": "woodland"
+    },
+    {
+      "at_m": [
+        -20.0,
+        -1750.0
+      ],
+      "count": 1.0,
+      "name": "Garrow",
+      "optional": false,
+      "role": "ore"
+    },
+    {
+      "at_m": [
+        30.0,
+        500.0
+      ],
+      "count": 1.0,
+      "name": "Marrow",
+      "optional": false,
+      "role": "pasture"
+    }
+  ],
+  "tributaries": 1
+}

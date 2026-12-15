@@ -1,0 +1,193 @@
+[gd_resource type="Resource" script_class="ValleyMapDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/valley/valley_map_definition.gd" id="1_i1l1v"]
+
+[resource]
+script = ExtResource("1_i1l1v")
+settlements = {
+1: {
+"accent": Color(0.8392157, 0.7058824, 0.36078432, 1),
+"district": "fields",
+"kind": "town",
+"name": "Quarn",
+"pad": 168.0,
+"role": "Market town, mixed farms, and the hall",
+"site": Vector3(897, 15.931612, 452)
+},
+2: {
+"accent": Color(0.4509804, 0.62352943, 0.75686276, 1),
+"district": "port",
+"kind": "port",
+"name": "Oxley",
+"pad": 132.0,
+"role": "Port, milling, and outside trade",
+"site": Vector3(1136, 2.4, -1256),
+"waterfront": Vector3(1152.1763, 0, -1195.6298)
+},
+3: {
+"accent": Color(0.6509804, 0.41568628, 0.2901961, 1),
+"district": "ore",
+"kind": "ore",
+"name": "Garrow",
+"pad": 84.0,
+"role": "Ore bank and small bloomery",
+"site": Vector3(-20, 61.068237, -1750)
+},
+4: {
+"accent": Color(0.32941177, 0.47843137, 0.27058825, 1),
+"district": "woodland",
+"kind": "woodland",
+"name": "Hollin",
+"pad": 84.0,
+"role": "Woodland for timber and charcoal",
+"site": Vector3(280, 2.717662, -1000)
+},
+5: {
+"accent": Color(0.654902, 0.78431374, 0.5176471, 1),
+"district": "pasture",
+"kind": "pasture",
+"name": "Marrow",
+"pad": 84.0,
+"role": "Upland pasture for sheep, cattle, and wool",
+"site": Vector3(30, 32.610737, 500)
+},
+6: {
+"accent": Color(0.37254903, 0.65882355, 0.627451, 1),
+"district": "coast",
+"kind": "fishing",
+"name": "Eastwick",
+"pad": 72.0,
+"role": "Fishing village on the water",
+"site": Vector3(1127, 2.4, 1946),
+"waterfront": Vector3(1189.5, 0, 1837.7468)
+},
+7: {
+"accent": Color(0.7882353, 0.7058824, 0.34509805, 1),
+"district": "fields",
+"kind": "farm",
+"name": "Yarrow",
+"pad": 84.0,
+"role": "Farming hamlet",
+"site": Vector3(1005, 2.6292613, 1348)
+}
+}
+rivers = {
+"main": {
+"node_name": "MainRiver",
+"points": [Vector3(-2968.75, 0, -824.17834), Vector3(-2533.603, 0, -698.69495), Vector3(-2088.3313, 0, -837.5617), Vector3(-1640.9664, 0, -1031.0734), Vector3(-1201.0771, 0, -1029.4104), {
+"junction": "confluence"
+}, Vector3(-341.13788, 0, -508.07642), Vector3(95.93998, 0, -433.0123), Vector3(537.84753, 0, -484.03598), Vector3(983.41125, 0, -630.5347), Vector3(1424.3369, 0, -655.9223)],
+"width": 45.682964
+},
+"tributary": {
+"node_name": "Tributary",
+"points": [Vector3(-1250.91, 0, 852.9918), Vector3(-1296.0273, 0, 369.96906), Vector3(-890.62964, 0, 11.873819), Vector3(-905.8127, 0, -462.84824), {
+"junction": "confluence"
+}],
+"width": 15.085981
+}
+}
+roads = {
+"road_1_5": {
+"points": [{
+"settlement": 1
+}, Vector3(703.125, 0, 468.75), Vector3(546.875, 0, 312.5), Vector3(390.625, 0, 312.5), Vector3(234.375, 0, 468.75), {
+"settlement": 5
+}],
+"seed": 57,
+"simulation_edge": 3,
+"width": 4.0
+},
+"road_1_7": {
+"points": [{
+"settlement": 1
+}, Vector3(859.375, 0, 1015.625), Vector3(937.5, 0, 1093.75), {
+"settlement": 7
+}],
+"seed": 40,
+"simulation_edge": 2,
+"width": 4.0
+},
+"road_2_4": {
+"points": [{
+"settlement": 2
+}, Vector3(937.5, 0, -1250), Vector3(859.375, 0, -1171.875), Vector3(546.875, 0, -1171.875), Vector3(390.625, 0, -1015.625), {
+"settlement": 4
+}],
+"seed": 23,
+"simulation_edge": 1,
+"width": 4.0
+},
+"road_3_4": {
+"points": [{
+"settlement": 3
+}, Vector3(78.125, 0, -1718.75), Vector3(156.25, 0, -1796.875), Vector3(468.75, 0, -1796.875), Vector3(546.875, 0, -1718.75), Vector3(546.875, 0, -1562.5), Vector3(703.125, 0, -1406.25), Vector3(703.125, 0, -1328.125), Vector3(390.625, 0, -1015.625), {
+"settlement": 4
+}],
+"seed": 74,
+"simulation_edge": 4,
+"width": 4.0
+},
+"road_5_4": {
+"points": [{
+"settlement": 5
+}, Vector3(-78.125, 0, 390.625), Vector3(-234.375, 0, 390.625), Vector3(-390.625, 0, 234.375), Vector3(-390.625, 0, -156.25), Vector3(-468.75, 0, -234.375), Vector3(-1015.625, 0, -234.375), Vector3(-1015.625, 0, -781.25), Vector3(-1093.75, 0, -859.375), Vector3(-1093.75, 0, -1171.875), Vector3(-1015.625, 0, -1093.75), Vector3(-859.375, 0, -1093.75), Vector3(-781.25, 0, -1015.625), Vector3(-703.125, 0, -1015.625), Vector3(-390.625, 0, -703.125), Vector3(-78.125, 0, -703.125), Vector3(234.375, 0, -1015.625), {
+"settlement": 4
+}],
+"seed": 91,
+"simulation_edge": 5,
+"width": 4.0
+},
+"road_6_7": {
+"points": [{
+"settlement": 6
+}, Vector3(1093.75, 0, 1796.875), Vector3(1015.625, 0, 1718.75), {
+"settlement": 7
+}],
+"seed": 6,
+"simulation_edge": 0,
+"width": 4.0
+}
+}
+water_routes = {
+"sea_2_6": {
+"a": 2,
+"b": 6,
+"points": [{
+"waterfront": 2
+}, Vector3(1171.875, 0, -234.375), Vector3(1328.125, 0, -78.125), Vector3(1328.125, 0, 78.125), Vector3(1484.375, 0, 234.375), Vector3(1484.375, 0, 1015.625), Vector3(1328.125, 0, 1171.875), Vector3(1328.125, 0, 1796.875), Vector3(1250, 0, 1875), {
+"waterfront": 6
+}],
+"simulation_edge": 6,
+"width": 3.0
+}
+}
+crossings = {
+"ford_road_5_4_main_0": {
+"kind": "ford",
+"name": "ford_road_5_4_main_0",
+"position": Vector3(-1103.3394, 0, -1013.13666),
+"radius": 24.251368,
+"river": "main",
+"road": "road_5_4",
+"seed": 9000,
+"width": 5.0
+},
+"ford_road_5_4_tributary_0": {
+"kind": "ford",
+"name": "ford_road_5_4_tributary_0",
+"position": Vector3(-877.531, 0, -196.69608),
+"radius": 8.652750492095947,
+"river": "tributary",
+"road": "road_5_4",
+"seed": 9001,
+"width": 5.0
+}
+}
+junctions = {
+"confluence": {
+"inner_radius": 46.875,
+"outer_radius": 93.75,
+"position": Vector3(-766.28467, 0, -894.66895)
+}
+}

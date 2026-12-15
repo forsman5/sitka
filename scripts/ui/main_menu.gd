@@ -14,6 +14,7 @@ const SHOW_DEV_TOOLS := true
 const DEV_TOOLS := [
 	["Valley Generator", "res://scenes/valley/valley_generator.tscn"],
 	["On Foot Combat", "res://scenes/on_foot/on_foot_combat_select.tscn"],
+	["Single Valley (Original View)", "res://scenes/valley/river_valley.tscn"],
 ]
 
 @onready var _load_btn: Button = $Panel/VBox/LoadButton
@@ -54,8 +55,8 @@ func _on_large_valleys_sim_pressed() -> void:
 	Dashboard.pending_graph_path = LARGE_VALLEYS_GRAPH
 	get_tree().change_scene_to_file("res://scenes/sim/dashboard.tscn")
 
-func _on_river_valley_view_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/valley/river_valley.tscn")
+func _on_river_valley_baked_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/valley/river_valley_baked.tscn")
 
 func _on_on_foot_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/on_foot/on_foot_select.tscn")
