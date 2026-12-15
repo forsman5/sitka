@@ -144,6 +144,43 @@ static func footprint(points: PackedVector3Array, width: float, spacing: float =
 	left.append_array(right)
 	return left
 
+## Every place the `samples` polyline cuts the closed `outline`, as
+## {segment, point}, ordered by segment and then outline edge. Boxes around runs
+## of each line skip the far-apart parts, which matters on kilometre-long rivers.
+static func outline_hits(samples: PackedVector3Array, outline: PackedVector2Array) -> Array[Dictionary]:
+	const RUN := 64
+	var edge_boxes: Array[Rect2] = []
+	for first in range(0, outline.size(), RUN):
+		var box := Rect2(outline[first], Vector2.ZERO)
+		for i in range(first + 1, mini(first + RUN, outline.size()) + 1):
+			box = box.expand(outline[i % outline.size()])
+		edge_boxes.append(box.grow(0.1))
+	var hits: Array[Dictionary] = []
+	for first_segment in range(0, samples.size() - 1, RUN):
+		var last_segment := mini(first_segment + RUN, samples.size() - 1)
+		var run_box := Rect2(Vector2(samples[first_segment].x, samples[first_segment].z), Vector2.ZERO)
+		for segment in range(first_segment + 1, last_segment + 1):
+			run_box = run_box.expand(Vector2(samples[segment].x, samples[segment].z))
+		run_box = run_box.grow(0.1)
+		var near: Array[int] = []
+		for k in edge_boxes.size():
+			if run_box.intersects(edge_boxes[k]):
+				near.append(k)
+		if near.is_empty():
+			continue
+		for segment in range(first_segment, last_segment):
+			var a := Vector2(samples[segment].x, samples[segment].z)
+			var b := Vector2(samples[segment + 1].x, samples[segment + 1].z)
+			var box := Rect2(a, Vector2.ZERO).expand(b).grow(0.1)
+			for k in near:
+				if not box.intersects(edge_boxes[k]):
+					continue
+				for i in range(k * RUN, mini((k + 1) * RUN, outline.size())):
+					var hit: Variant = Geometry2D.segment_intersects_segment(a, b, outline[i], outline[(i + 1) % outline.size()])
+					if hit != null:
+						hits.append({"segment": segment, "point": hit})
+	return hits
+
 static func build_disc(node_name: String, center: Vector2, radius: float, height_at: Callable, y_offset: float, material: Material, segments: int = 40) -> MeshInstance3D:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()

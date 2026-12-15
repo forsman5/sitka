@@ -98,24 +98,21 @@ func validate_geometry() -> PackedStringArray:
 		for road_id in roads:
 			var samples := Ribbon._sample_catmull_rom(road_path(road_id), 0.6)
 			var last_hit := Vector2.INF
-			for segment in range(samples.size() - 1):
-				var a := Vector2(samples[segment].x, samples[segment].z)
-				var b := Vector2(samples[segment + 1].x, samples[segment + 1].z)
-				for i in outline.size():
-					var hit: Variant = Geometry2D.segment_intersects_segment(a, b, outline[i], outline[(i + 1) % outline.size()])
-					if hit == null or hit.distance_to(last_hit) < 0.01:
-						continue
-					last_hit = hit
-					var owners: Array = []
-					for id in crossings:
-						var crossing: Dictionary = crossings[id]
-						var position: Vector3 = crossing["position"]
-						if crossing["river"] == river_id and crossing["road"] == road_id and hit.distance_to(Vector2(position.x, position.z)) <= crossing["radius"]:
-							owners.append(id)
-					if owners.size() != 1:
-						errors.append("Road %s crosses %s without exactly one crossing at %s" % [road_id, river_id, hit])
-					else:
-						counts[owners[0]] += 1
+			for found in Ribbon.outline_hits(samples, outline):
+				var hit: Vector2 = found["point"]
+				if hit.distance_to(last_hit) < 0.01:
+					continue
+				last_hit = hit
+				var owners: Array = []
+				for id in crossings:
+					var crossing: Dictionary = crossings[id]
+					var position: Vector3 = crossing["position"]
+					if crossing["river"] == river_id and crossing["road"] == road_id and hit.distance_to(Vector2(position.x, position.z)) <= crossing["radius"]:
+						owners.append(id)
+				if owners.size() != 1:
+					errors.append("Road %s crosses %s without exactly one crossing at %s" % [road_id, river_id, hit])
+				else:
+					counts[owners[0]] += 1
 	for id in counts:
 		if counts[id] != 2:
 			errors.append("Crossing %s has %d banks; expected two" % [id, counts[id]])
