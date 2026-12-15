@@ -9,6 +9,9 @@ EXPORT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exports",
 
 
 class GodotWebHandler(http.server.SimpleHTTPRequestHandler):
+    # Drop a socket that stalls (client gone / proxy not draining) instead of blocking in send forever.
+    timeout = 60
+
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
@@ -80,7 +83,7 @@ if __name__ == "__main__":
     cert_path, key_path = _generate_cert()
     use_https = cert_path is not None
 
-    server = http.server.HTTPServer(("0.0.0.0", PORT), GodotWebHandler)
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", PORT), GodotWebHandler)
 
     if use_https:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

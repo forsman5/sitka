@@ -3,6 +3,7 @@ extends SceneTree
 ## Fail the Web build if Godot silently skips model imports on a fresh runner.
 const REQUIRED_MODELS: PackedStringArray = [
 	"res://assets/models/animals/Cow.fbx",
+	"res://assets/models/animals/Husky.fbx",
 	"res://assets/models/buildings/building_barracks_blue.gltf",
 	"res://assets/models/buildings/building_castle_blue.gltf",
 	"res://assets/models/buildings/building_home_A_blue.gltf",

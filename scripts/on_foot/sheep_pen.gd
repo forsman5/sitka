@@ -106,6 +106,8 @@ func _add_slot(pos: Vector3, facing: Vector3) -> void:
 
 func _build_detector(half_w: float, half_d: float) -> void:
 	var area := Area3D.new()
+	area.collision_layer = 0
+	area.collision_mask = OnFootSheep.COLLISION_LAYER
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(half_w * 2.0 - 0.8, 2.0, half_d * 2.0 - 0.8)
 	var col := CollisionShape3D.new()

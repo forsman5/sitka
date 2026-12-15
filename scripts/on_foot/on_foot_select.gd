@@ -55,6 +55,12 @@ func _ready() -> void:
 	start_count.value_changed.connect(func(v: float) -> void: OnFootPlayer.start_sheep_count = int(v))
 	start_row.add_child(start_count)
 
+	var whistles := CheckBox.new()
+	whistles.text = "Whistle sounds for dog commands"
+	whistles.button_pressed = OnFootCompanion.whistle_sounds_enabled
+	whistles.toggled.connect(func(on: bool) -> void: OnFootCompanion.whistle_sounds_enabled = on)
+	box.add_child(whistles)
+
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	box.add_child(row)
