@@ -7,23 +7,20 @@ extends Node3D
 @export var zoom_step: float = 2.0     # orthographic size change per wheel click
 @export var tilt_sensitivity: float = 0.3  # degrees per pixel of vertical mouse movement
 @export var tilt_min: float = 20.0         # most angled allowed (degrees above horizon)
-@export var pivot_height: float = 20.0     # camera altitude above the rig's ground anchor;
+@export var pivot_height: float = 20.0     # camera altitude above the focus point;
                                             # must clear the tallest terrain in the scene or
                                             # the camera ends up inside/under the mesh
-## Half-extent (x, z) of the world's ground, in world units. Panning is
-## clamped so the visible area never crosses outside this rectangle -- unset
-## (INF) leaves panning unrestricted, which is what world.tscn's open-ended
-## procedural map wants. Scenes with a fixed-size ground plane (the river
-## valley) should set this after building their terrain.
+## Half-extent (x, z) the focus point (the ground at the screen centre) is kept
+## within, so every part of the map can be brought to the middle of the screen.
+## Unset (INF) leaves panning unrestricted, which is what world.tscn's
+## open-ended procedural map wants.
 @export var pan_limit: Vector2 = Vector2.INF
-## Tallest terrain above the pan_limit ground plane, in world units. The
-## clamp math below is exact for a flat Y=0 plane; real elevation pushes the
-## actual visible ground point further along the tilt direction than that
-## flat-plane math predicts, by roughly height / tan(tilt) at a grazing
-## angle (over the valley's ~38-unit hills at a 38-degree tilt, that's a
-## ~50-unit error -- not a rounding issue). 0 keeps the exact flat-plane math
-## for scenes whose ground is actually flat at y=0.
+## Unused since the focus point follows the ground. Kept only because the baked
+## valley view (PR #135) still sets it; delete once that no longer does.
 @export var max_ground_height: float = 0.0
+
+## Returns the terrain height at a Vector2(x, z). Leave unset for flat ground.
+var ground_height := Callable()
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -44,6 +41,7 @@ func center_on(world_pos: Vector3) -> void:
 	position.x = world_pos.x
 	position.z = world_pos.z
 	_clamp_to_pan_limit()
+	position.y = _height_at(position.x, position.z)
 
 func _process(delta: float) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
@@ -57,12 +55,11 @@ func _process(delta: float) -> void:
 func rotate_view(degrees: float) -> void:
 	_current_yaw = wrapf(_current_yaw + degrees, -180.0, 180.0)
 	_apply_tilt()
-	_clamp_to_pan_limit()
 
 func _screen_ground_direction(direction: Vector3) -> Vector3:
 	return direction.rotated(Vector3.UP, deg_to_rad(_current_yaw))
 
-# Pivots camera around the rig's ground point so the view centre stays anchored.
+# The rig sits on the focus point; pivoting the camera around it so the view centre stays anchored.
 func _apply_tilt() -> void:
 	var rad := deg_to_rad(_current_tilt)
 	_camera.position = _screen_ground_direction(Vector3(0, pivot_height, pivot_height * cos(rad) / sin(rad)))
@@ -72,11 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
-				_camera.size = clampf(_camera.size - zoom_step, zoom_min, zoom_max)
-				_clamp_to_pan_limit()
+				_zoom_at(event.position, _camera.size - zoom_step)
 			MOUSE_BUTTON_WHEEL_DOWN:
-				_camera.size = clampf(_camera.size + zoom_step, zoom_min, zoom_max)
-				_clamp_to_pan_limit()
+				_zoom_at(event.position, _camera.size + zoom_step)
 			MOUSE_BUTTON_MIDDLE:
 				_dragging = event.pressed
 				_drag_last = event.position
@@ -85,15 +80,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			# mouse up (relative.y < 0) → more top-down; mouse down → more angled
 			_current_tilt = clampf(_current_tilt - event.relative.y * tilt_sensitivity, tilt_min, 90.0)
 			_apply_tilt()
-			_clamp_to_pan_limit()
 			_drag_last = event.position  # keep fresh so pan doesn't jump on Alt release
 		elif _dragging:
 			var world_per_px := _camera.size / get_viewport().get_visible_rect().size.y
 			var delta: Vector2 = event.position - _drag_last
 			_drag_last = event.position
 			var tilt_stretch := 1.0 / sin(deg_to_rad(_current_tilt))
-			position -= _screen_ground_direction(Vector3(delta.x, 0, delta.y * tilt_stretch)) * world_per_px
-			_clamp_to_pan_limit()
+			_pan_by(-_screen_ground_direction(Vector3(delta.x, 0, delta.y * tilt_stretch)) * world_per_px)
 
 func _pan_keyboard(delta: float) -> void:
 	var dir := Vector3.ZERO
@@ -104,36 +97,65 @@ func _pan_keyboard(delta: float) -> void:
 	if dir == Vector3.ZERO:
 		return
 	var speed := pan_speed * (_camera.size / 20.0)
-	position += _screen_ground_direction(dir.normalized()) * speed * delta
-	_clamp_to_pan_limit()
+	_pan_by(_screen_ground_direction(dir.normalized()) * speed * delta)
 
-## Keeps the visible ground rectangle inside pan_limit -- otherwise panning
-## (or zooming/tilting out further than the ground extends) reveals empty
-## background past the terrain's edge. Orthographic + tilt keeps the ground
-## footprint's edges parallel (no perspective trapezoid), so scaling the
-## top-down half-extent by 1/sin(tilt) is exact for the near/far reach, not
-## just an approximation.
-func _clamp_to_pan_limit() -> void:
-	if not (is_finite(pan_limit.x) and is_finite(pan_limit.y)):
+## Moves the view across the focus point's horizontal plane, so the picture
+## slides evenly over hills, then puts the focus back on the ground. Sliding it
+## along the view direction leaves an orthographic picture unchanged.
+func _pan_by(offset: Vector3) -> void:
+	position += offset
+	_settle(_ground_on_view_line(position))
+
+## Zooms while the ground under `screen_position` stays under it.
+func _zoom_at(screen_position: Vector2, size: float) -> void:
+	size = clampf(size, zoom_min, zoom_max)
+	if is_equal_approx(size, _camera.size):
 		return
-	var half := _visible_half_extent()
-	position.x = 0.0 if half.x >= pan_limit.x else clampf(position.x, -pan_limit.x + half.x, pan_limit.x - half.x)
-	position.z = 0.0 if half.y >= pan_limit.y else clampf(position.z, -pan_limit.y + half.y, pan_limit.y - half.y)
+	var anchor := _ground_on_view_line(position + _view_offset(screen_position))
+	_camera.size = size
+	_settle(_ground_on_view_line(anchor - _view_offset(screen_position)))
 
-## Half-extent, in world units, of what the camera can currently see on the
-## ground plane. camera.size is calibrated to the viewport's vertical extent
-## (see the drag-pan handler's own world_per_px), so horizontal follows from
-## the viewport aspect ratio. Tilting away from top-down stretches the
-## vertical (world Z) reach since the ground plane is seen at a grazing angle.
-func _visible_half_extent() -> Vector2:
+func _settle(focus: Vector3) -> void:
+	position = focus
+	_clamp_to_pan_limit()
+	position.y = _height_at(position.x, position.z)
+
+## World offset from the screen centre to `screen_position`, across the view.
+func _view_offset(screen_position: Vector2) -> Vector3:
 	var viewport_size := get_viewport().get_visible_rect().size
-	var aspect := viewport_size.x / maxf(viewport_size.y, 1.0)
-	var tilt_rad := deg_to_rad(clampf(_current_tilt, 1.0, 90.0))
-	var tilt_stretch := 1.0 / sin(tilt_rad)
-	var elevation_reach := max_ground_height / tan(tilt_rad)
-	var local_half := Vector2(_camera.size * 0.5 * aspect, _camera.size * 0.5 * tilt_stretch + elevation_reach)
-	# World-aligned bounds of the rotated ground footprint.
-	var yaw := deg_to_rad(_current_yaw)
-	var c := absf(cos(yaw))
-	var s := absf(sin(yaw))
-	return Vector2(c * local_half.x + s * local_half.y, s * local_half.x + c * local_half.y)
+	var from_center := (screen_position - viewport_size * 0.5) * (_camera.size / viewport_size.y)
+	var view := _camera.global_basis
+	return view.x * from_center.x - view.y * from_center.y
+
+## The ground seen along the view direction through `point`, nearest the camera
+## first. Falls back to the ground below `point` if the line never meets it.
+func _ground_on_view_line(point: Vector3) -> Vector3:
+	var forward := -_camera.global_basis.z
+	var reach := pivot_height / -forward.y
+	var above := -reach
+	for step in range(1, 257):
+		var below := lerpf(-reach, reach * 2.0, step / 256.0)
+		if _clearance(point + forward * below) > 0.0:
+			above = below
+			continue
+		for _iteration in 20:
+			var middle := (above + below) * 0.5
+			if _clearance(point + forward * middle) > 0.0:
+				above = middle
+			else:
+				below = middle
+		var hit := point + forward * below
+		return Vector3(hit.x, _height_at(hit.x, hit.z), hit.z)
+	return Vector3(point.x, _height_at(point.x, point.z), point.z)
+
+func _clearance(point: Vector3) -> float:
+	return point.y - _height_at(point.x, point.z)
+
+func _height_at(x: float, z: float) -> float:
+	return float(ground_height.call(Vector2(x, z))) if ground_height.is_valid() else 0.0
+
+func _clamp_to_pan_limit() -> void:
+	if is_finite(pan_limit.x):
+		position.x = clampf(position.x, -pan_limit.x, pan_limit.x)
+	if is_finite(pan_limit.y):
+		position.z = clampf(position.z, -pan_limit.y, pan_limit.y)
