@@ -37,11 +37,10 @@ func build(bake: Dictionary, tree: SceneTree, progress: Callable, from_fraction 
 	var colors: Image = bake["colors"]
 	var height_at := func(p: Vector2) -> float: return Bake.height_at(bake, p)
 
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# One material for every chunk: the bake's vertex colours plus detail added in
+	# the shader (see shaders/baked_terrain.gdshader).
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/baked_terrain.gdshader")
 
 	# Terrain in chunks (culling, and small vertex counts per mesh).
 	var chunks_x := ceili(float(w - 1) / float(CHUNK_CELLS))
