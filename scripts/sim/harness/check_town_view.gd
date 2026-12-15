@@ -222,6 +222,7 @@ func _run() -> void:
 	var after_count: int = view.site_node_count()
 	var ranch_site := layout.site_of_business(HEScenarioSeeds.CATTLE_RANCH_BUSINESS_ID)
 	dashboard._simulation.businesses.erase(HEScenarioSeeds.CATTLE_RANCH_BUSINESS_ID)
+	(dashboard._simulation.settlements[dashboard._town_settlement_id()] as HESettlement).business_ids.erase(HEScenarioSeeds.CATTLE_RANCH_BUSINESS_ID)
 	dashboard._refresh()
 	var vacated := layout.get_site(ranch_site["site_id"])
 	check(vacated["business_id"] == HETownLayout.NO_BUSINESS and vacated["built"], "A failed ranch should leave a vacant building")

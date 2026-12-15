@@ -49,6 +49,10 @@ const _SKY_KEYS := [
 
 var _pen: SheepPen
 var _pause_layer: CanvasLayer
+var _pause_main: Control
+var _pause_controls: Control
+var _dog_status: Label
+var _dog: OnFootCompanion
 var _auto_paused_at: int = -ESC_DEBOUNCE_MSEC
 var _terrain: Node
 var _sky_mat: ProceduralSkyMaterial
@@ -85,16 +89,19 @@ func _ready() -> void:
 	_spawn_pen()
 	_spawn_flock()
 
+	# Only the basics up top; the full list lives under Esc > Controls.
 	var hint := Label.new()
-	hint.text = "WASD move · Shift sprint · Space jump · F5 camera · hold Alt + mouse to orbit · Esc menu"
+	hint.text = "WASD move · Shift sprint · Space jump · Esc menu & controls"
 	if OnFootPlayer.selected_character == "dog":
 		hint.text = "Left click bark · " + hint.text
-	else:
-		hint.text = "E mount/dismount · " + hint.text
 	hint.position = Vector2(12, 8)
 	var layer := CanvasLayer.new()
 	layer.add_child(hint)
 	add_child(layer)
+	_dog_status = Label.new()
+	_dog_status.position = Vector2(12, 32)
+	_dog_status.modulate = Color(1, 1, 1, 0.85)
+	layer.add_child(_dog_status)
 	_build_pause_menu()
 	_build_end_of_day_screen()
 
@@ -124,6 +131,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_update_sky(GameState.time_of_day)
 	_update_clock(GameState.time_of_day)
+	if _dog != null:
+		_dog_status.text = "Dog: " + _dog.status_text()
 	if not _day_ended and GameState.time_of_day >= NIGHT_TIME:
 		_end_day()
 		return
@@ -261,6 +270,7 @@ func _build_pause_menu() -> void:
 	box.custom_minimum_size = Vector2(220, 0)
 	box.add_theme_constant_override("separation", 12)
 	center.add_child(box)
+	_pause_main = box
 
 	var title := Label.new()
 	title.text = "Paused"
@@ -273,10 +283,77 @@ func _build_pause_menu() -> void:
 	resume.pressed.connect(_set_paused.bind(false))
 	box.add_child(resume)
 
+	var controls := Button.new()
+	controls.text = "Controls"
+	controls.pressed.connect(_show_controls.bind(true))
+	box.add_child(controls)
+
 	var quit := Button.new()
 	quit.text = "Main Menu"
 	quit.pressed.connect(_to_main_menu)
 	box.add_child(quit)
+
+	_pause_controls = _build_controls_panel()
+	_pause_controls.visible = false
+	center.add_child(_pause_controls)
+
+## Every on-foot key, grouped. The person gets the dog's herding calls.
+func _build_controls_panel() -> Control:
+	var moving := [
+		["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"],
+		["Mouse", "Look"], ["Alt + mouse", "Orbit the camera"], ["F5", "Cycle camera"],
+	]
+	var sections := [["Moving", moving]]
+	if OnFootPlayer.selected_character == "dog":
+		sections.append(["Dog", [["Left click", "Bark (startles sheep further off)"]]])
+	else:
+		moving.append(["E", "Mount / dismount horse"])
+		if OnFootPlayer.selected_weapon != "":
+			moving.append(["Left click", "Attack / draw bow"])
+		sections.append(["Your dog", [
+			["Z", "Come bye: circle the flock clockwise"],
+			["C", "Away to me: circle counter-clockwise"],
+			["X", "Lie down: stop and hold the sheep"],
+			["R", "Walk up: circling, work closer; stopped, walk in until told to lie down"],
+			["F", "Get out: circling, work wider; stopped, back off and lie down"],
+			["H", "That'll do: back to heel"],
+		]])
+
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(460, 0)
+	box.add_theme_constant_override("separation", 10)
+	var title := Label.new()
+	title.text = "Controls"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	box.add_child(title)
+	for section in sections:
+		var heading := Label.new()
+		heading.text = section[0]
+		heading.add_theme_font_size_override("font_size", 20)
+		box.add_child(heading)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 18)
+		for row in section[1]:
+			var key := Label.new()
+			key.text = row[0]
+			key.custom_minimum_size = Vector2(110, 0)
+			key.modulate = Color(1.0, 0.9, 0.6)
+			grid.add_child(key)
+			var action := Label.new()
+			action.text = row[1]
+			grid.add_child(action)
+		box.add_child(grid)
+	var back := Button.new()
+	back.text = "Back"
+	back.pressed.connect(_show_controls.bind(false))
+	box.add_child(back)
+	return box
+
+func _show_controls(show_panel: bool) -> void:
+	_pause_main.visible = not show_panel
+	_pause_controls.visible = show_panel
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
@@ -289,6 +366,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	_pause_layer.visible = paused
+	_show_controls(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 
 func _to_main_menu() -> void:
@@ -361,6 +439,8 @@ func _spawn_companion(spawn: Vector3) -> void:
 	var xz := Vector2(spawn.x + offset.x, spawn.z + offset.z)
 	companion.position = _ground_point(xz) + Vector3(0, 0.3, 0)
 	add_child(companion)
+	if not as_dog:
+		_dog = companion
 
 
 func _spawn_horse() -> void:

@@ -53,8 +53,11 @@ func _run() -> void:
 			push_error("Generated port did not select the live Staithe economy")
 			failures += 1
 	var menu := (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
-	if menu.get_node_or_null("Panel/VBox/RiverValleyBakedButton") == null or menu.get_node_or_null("Panel/VBox/RiverValleyLegacyButton") == null:
-		push_error("Main menu does not expose both baked and original valley views")
+	var legacy_listed := false
+	for tool in menu.DEV_TOOLS:
+		legacy_listed = legacy_listed or (tool[1] == "res://scenes/valley/river_valley.tscn" and ResourceLoader.exists(tool[1]))
+	if menu.get_node_or_null("Panel/VBox/RiverValleyBakedButton") == null or not legacy_listed:
+		push_error("Main menu needs the baked view button and the original view under Dev Tools")
 		failures += 1
 	print("check_baked_game_view: %s (%d frames)" % ["FAILED" if failures > 0 else "OK", frame_count])
 	view.queue_free()

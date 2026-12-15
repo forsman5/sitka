@@ -58,6 +58,7 @@ func _ready() -> void:
 		return
 	_economy = ValleyEconomy.new()
 	_camera = $RTSCamera/Camera3D
+	$RTSCamera.ground_height = get_valley_ground_height
 	call_deferred("_configure_camera")
 	_build_landscape()
 	_build_settlements()
@@ -70,7 +71,6 @@ func _configure_camera() -> void:
 	# overview camera can travel through the surrounding countryside instead of
 	# being snapped back to the valley's centre.
 	$RTSCamera.pan_limit = AuthoredValleyTerrain.SURROUND_SIZE * 0.5
-	$RTSCamera.max_ground_height = AuthoredValleyTerrain.HEIGHT_MAX
 	$RTSCamera.center_on(Vector3(0.0, 0.0, 0.0))
 
 func _process(delta: float) -> void:
