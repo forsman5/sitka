@@ -109,6 +109,12 @@ var demographics: Household
 var id: int
 var settlement_id: int
 
+## Day this household took its current job through the hiring pass (job
+## switching waits HESimulation.JOB_SWITCH_MIN_TENURE_DAYS from it). Seeded
+## households took their jobs on day 0, so nobody moves while the opening
+## wages are still settling.
+var employed_since_day: int = 0
+
 ## The business currently employing this household's ENTIRE worker_capacity,
 ## or -1 if unemployed. A household always works as one unit -- it doesn't
 ## split workers across two employers -- see he_simulation.gd's weekly
